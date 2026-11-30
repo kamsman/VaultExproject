@@ -456,7 +456,7 @@ et refuse de se taire quand il est en retard. Lancez-le avant de
 deployer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-const VERSION = 116
+const VERSION = 117
 
 const COINGECKO = 'https://api.coingecko.com'
 
@@ -4349,6 +4349,51 @@ function trierAdresses(brut) {
  * a l'air vraie, et où l'on envoie sans vérifier.
  */
 async function ordreChange(requete, env) {
+  /*
+  ═══════════════════════════════════════════════════════════════════════
+  `CHANGE_ACTIF=0` NE FERMAIT RIEN — ET C'EST LE PIRE DES DEFAUTS
+  ═══════════════════════════════════════════════════════════════════════
+
+  MESURE du 30 novembre 2026. `CHANGE_ACTIF` n'apparaissait qu'a UN seul
+  endroit du fichier : la publication du champ `actif` dans
+  `/change/parametres`. Et cote application, `grep .actif` ne rend qu'une
+  ligne — celle qui le range dans un objet. AUCUN ecran ne le consulte.
+
+  Donc le reglage documente « 0 ferme le service en une seconde » ne
+  fermait ni le bouton, ni la prise d'ordre. Il publiait un drapeau que
+  personne ne lisait.
+
+  ─── POURQUOI C'EST PLUS GRAVE QU'UN DEFAUT ORDINAIRE ──────────────────
+
+  Parce que c'est l'interrupteur d'ARRET. On s'en sert au pire moment —
+  et ce soir-la, il a servi : entre deux corrections, le relais annoncait
+  le numero Mobile Money du NOUVEAU changeur avec les adresses crypto de
+  l'ANCIEN. Un client qui vendait envoyait sa crypto a quelqu'un qui
+  n'etait plus le changeur.
+
+  L'interrupteur a ete pose, on a cru le service ferme, il ne l'etait
+  pas. Un garde-fou qui ne garde rien est pire que pas de garde-fou :
+  celui qui n'en a pas reste prudent.
+
+  ─── LE VERROU VA ICI, ET NON DANS L'APPLICATION ───────────────────────
+
+  Corriger l'ecran ne protegerait que les installations mises a jour. Il
+  y en a plus de deux cents en service, dont certaines datent de la
+  version 397. Le relais, lui, couvre TOUT LE MONDE a la seconde ou il
+  est deploye, anciennes versions comprises.
+
+  L'ecran merite la correction aussi — pour ne pas laisser remplir un
+  formulaire qui finira refuse — mais c'est un confort. Ceci est la
+  protection.
+  ═══════════════════════════════════════════════════════════════════════
+  */
+  if (String(env?.CHANGE_ACTIF ?? '1') === '0') {
+    return json({
+      ok: false,
+      raison: 'Le change est momentanement ferme. Reessaie dans un moment.',
+    }, 0, 503)
+  }
+
   const token = env?.TG_CHANGE_TOKEN || env?.TG_ADMIN_TOKEN
   const chat = env?.TG_CHANGE_CHAT || env?.TG_ADMIN_CHAT
   if (!token || !chat) {

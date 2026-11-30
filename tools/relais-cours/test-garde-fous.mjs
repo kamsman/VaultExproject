@@ -3768,6 +3768,62 @@ neuvième fois.
   }
 }
 
+
+/*
+═══════════════════════════════════════════════════════════════════════════
+L'INTERRUPTEUR D'ARRET DOIT ARRETER QUELQUE CHOSE
+═══════════════════════════════════════════════════════════════════════════
+
+MESURE du 30 novembre 2026 : `CHANGE_ACTIF` n'apparaissait qu'a UN
+endroit — la publication du champ `actif`. Ni le relais ni l'application
+ne le consultaient. Le reglage documente « 0 ferme le service en une
+seconde » publiait un drapeau que personne ne lisait.
+
+CE N'EST PAS UN DEFAUT ORDINAIRE : c'est l'interrupteur d'arret, celui
+dont on se sert au pire moment. Il a servi ce soir-la, entre deux
+corrections, alors que le relais annoncait le numero d'un changeur avec
+les adresses d'un autre. On a cru le service ferme. Il ne l'etait pas.
+
+Un garde-fou qui ne garde rien est pire que pas de garde-fou : celui qui
+n'en a pas reste prudent.
+═══════════════════════════════════════════════════════════════════════════
+*/
+{
+  const ENV_FERME = { ...ENV, CHANGE_ACTIF: '0' }
+  const corps = {
+    reference: 'VX-TEST01', sens: 'achat', monnaie: 'USDT',
+    montantFcfa: '10000', montantCrypto: '15', taux: '660', marge: '63',
+    adresse: 'TQn9Y2khDD95J42FQtQTdwVVRZqjGBCvpM', telephone: '70123456',
+  }
+  const req = () => new Request('https://x/change/ordre', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(corps),
+  })
+
+  const ferme = await ordreChange(req(), ENV_FERME)
+  verifie('ARRET : CHANGE_ACTIF=0 refuse un ordre', ferme.status === 503, ferme.status)
+
+  const texte = await ferme.text()
+  verifie('ARRET : le refus dit que c est ferme, pas « erreur »',
+    /ferm/i.test(texte), texte.slice(0, 80))
+
+  /*
+  ET L'INVERSE, sinon le test passerait aussi avec un relais qui refuse
+  TOUT. Un ordre sur un relais ouvert ne doit pas rendre 503 pour cette
+  raison-la.
+  */
+  const ouvert = await ordreChange(req(), { ...ENV, CHANGE_ACTIF: '1' })
+  const texteOuvert = await ouvert.text()
+  verifie('ARRET : CHANGE_ACTIF=1 ne declenche pas ce refus',
+    !/momentanement ferme/i.test(texteOuvert), texteOuvert.slice(0, 80))
+
+  // Et sans reglage du tout : ouvert, comme avant.
+  const defaut = await ordreChange(req(), { ...ENV })
+  const texteDefaut = await defaut.text()
+  verifie('ARRET : sans CHANGE_ACTIF, le service reste ouvert',
+    !/momentanement ferme/i.test(texteDefaut), texteDefaut.slice(0, 80))
+}
+
 console.log(`\n${passes} verifications passees, ${echecs} en echec`)
 if (echecs > 0) process.exit(1)
 console.log('✅ Les garde-fous tiennent, et dans le bon ordre.')
