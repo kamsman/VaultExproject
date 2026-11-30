@@ -124,10 +124,10 @@ object ContactsVaultex {
     `grep ASSISTANCE_CHANGE` ne rend que ChangeScreen : la séparation
     tient, et changer ce numéro ne touche rien d'autre.
     */
-    const val ASSISTANCE_CHANGE = "+22667240006"
+    const val ASSISTANCE_CHANGE = "+22676143321"
 
     /** La même, telle qu'on la lit — et telle qu'on la recopie. */
-    const val ASSISTANCE_CHANGE_AFFICHE = "+226 67 24 00 06"
+    const val ASSISTANCE_CHANGE_AFFICHE = "+226 76 14 33 21"
 
     const val LIEN_ASSISTANCE_CHANGE_APPEL = "tel:$ASSISTANCE_CHANGE"
 
