@@ -456,7 +456,7 @@ et refuse de se taire quand il est en retard. Lancez-le avant de
 deployer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-const VERSION = 117
+const VERSION = 118
 
 const COINGECKO = 'https://api.coingecko.com'
 
@@ -3291,6 +3291,65 @@ const SOURCES_ACTUS = [
     logo: 'logo-cointribune.webp' },
   { nom: 'RFI Economie', theme: 'finance', url: 'https://www.rfi.fr/fr/%C3%A9conomie/rss',
     logo: 'logo-rfi.webp' },
+  /*
+  ═══════════════════════════════════════════════════════════════════════
+  COINGECKO LEARN — ET CE QUE LA MESURE A ECARTE
+  ═══════════════════════════════════════════════════════════════════════
+
+  MESURE du 30 novembre 2026, depuis Ouagadougou :
+
+      coingecko.com/en/news.atom    403   ← bloque
+      coingecko.com/research.atom   200   Atom valide
+      coingecko.com/learn.atom      200   Atom valide
+
+  LES « NEWS » DE COINGECKO NE SONT PAS ACCESSIBLES. Ce qui reste n'est
+  pas de la depeche quotidienne : Learn publie des articles pedagogiques.
+  C'est un autre genre, et c'est assume — huit utilisateurs ont demande
+  « How do I buy crypto? » cette semaine, et aucune source du fil n'y
+  repond.
+
+  ─── LE LECTEUR SAIT DEJA LIRE DE L'ATOM ──────────────────────────────
+
+  Rien a ecrire : `<item>` puis `<entry>`, `pubDate` puis `updated`, et
+  le lien pris dans l'attribut `href` quand la balise n'a pas de
+  contenu. Les trois cas d'Atom etaient deja couverts.
+
+  ─── PAS DE LOGO, ET C'EST VOLONTAIRE POUR L'INSTANT ──────────────────
+
+  Les logos vivent dans KV derriere `/img/`. Le champ est facultatif —
+  `logoUrl` rend une chaine vide sans lui. Poser une image avant de
+  savoir si la source tient serait du travail jete.
+
+  ─── CE QUI RESTE A VERIFIER, ET QUI NE SE VERIFIE QUE D'ICI ──────────
+
+  Les 200 ci-dessus viennent d'un PC a Ouagadougou. Ce fichier porte
+  deja la trace de ce que ca ne prouve pas : `api.binance.com` repond
+  403 depuis un Worker et parfaitement depuis un navigateur. CoinGecko
+  peut faire pareil — son `news.atom` rend deja 403, donc une protection
+  anti-robot est active sur ce domaine.
+
+  `/actus` rend `sondes` : une ligne par source avec son code HTTP. La
+  reponse sera la, au premier appel apres deploiement. Et une source qui
+  echoue est toleree — chaque lecture attrape sa propre erreur.
+
+  ─── `langue` N'EST PAS ENCORE LU, ET IL NE PRESSE PAS ────────────────
+
+  J'ai d'abord ecrit ici que les autres sources etaient toutes
+  francophones et qu'il fallait donc filtrer. C'ETAIT FAUX : il y en a
+  sept, et CoinDesk comme Cointelegraph publient en anglais depuis le
+  debut. Le fil est deja bilingue, et personne ne s'en est plaint.
+
+  Le champ reste parce qu'il dit une verite — cette source est anglaise —
+  mais la correction qu'il appelait n'a plus lieu d'etre en urgence. Si
+  un jour on filtre par langue, ce sera pour les trois, pas pour
+  celle-ci seule.
+
+  LA LECON EST AILLEURS : j'avais lu les quatre premieres entrees de la
+  liste et conclu sur les sept. Une liste se compte, elle ne s'echantillonne
+  pas.
+  */
+  { nom: 'CoinGecko Learn', theme: 'crypto', langue: 'en',
+    url: 'https://www.coingecko.com/learn.atom' },
 
   /*
   ─── FRANCE 24 : LE CHEMIN ECONOMIE, SANS ACCENT ───
