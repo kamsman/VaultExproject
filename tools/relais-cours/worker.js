@@ -431,26 +431,18 @@ avec `verifier-version.mjs`, avant de déployer.
                        relais à un seul canal fonctionne, tout arrive au
                        même endroit.
 
-─── LE TROISIÈME CANAL : LES FORMULAIRES ───────────────────────────────
+─── OÙ VONT LES AVIS ───────────────────────────────────────────────────
 
-  TG_AVIS_CHAT         Groupe où arrivent les AVIS écrits depuis le
-                       téléphone. Facultatif : sans lui, les avis
-                       retombent dans le canal d'administration, comme
-                       avant.
+  Dans TG_CHANGE_CHAT, le groupe du changeur, sans rien à régler :
+  c'est lui qui répond à l'assistance, donc c'est lui qui doit lire les
+  plaintes. Voir `canalAvis` pour l'ordre complet et pour ce que ce
+  choix impose — la route est publique.
 
-  TG_AVIS_TOKEN        Facultatif lui aussi. Le bot qui écrit dans ce
-                       groupe-là, s'il n'est pas celui de
-                       l'administration. Voir `canalAvis`.
-
-                       POURQUOI UN TROISIÈME. Le tableau de bord est
-                       fait pour être lu d'un coup d'œil : des chiffres,
-                       des alertes, rien d'autre. Les avis, eux, sont du
-                       texte libre qui arrive sans prévenir — mélangés
-                       au monitoring, ils enterrent l'alerte qu'on
-                       guettait.
-
-                       ET SURTOUT PAS DANS `TG_CHANGE_CHAT` : voir
-                       `canalAvis`, la route est publique.
+  TG_AVIS_CHAT         Facultatives toutes les deux, et absentes
+  TG_AVIS_TOKEN        aujourd'hui. Elles existent pour le jour où l'on
+                       voudra un groupe séparé pour les formulaires ;
+                       tant qu'elles ne sont pas posées, elles ne
+                       changent rien.
 ═══════════════════════════════════════════════════════════════════════════
 */
 
@@ -11058,58 +11050,74 @@ avis perdu n'est pas un paiement perdu, et l'épuisement se voit.
 */
 /*
 ═══════════════════════════════════════════════════════════════════════════
-OÙ ATTERRIT UN AVIS — ET POURQUOI JAMAIS DANS LE CANAL DU CHANGEUR
+OÙ ATTERRIT UN AVIS — LE GROUPE DU CHANGEUR, ET CE QUE ÇA IMPOSE
 ═══════════════════════════════════════════════════════════════════════════
 
-TROIS DESTINATIONS POSSIBLES, DEUX AUTORISÉES.
+TROIS DESTINATIONS, DANS CET ORDRE.
 
-  TG_AVIS_CHAT     le groupe des formulaires, quand il existe. C'est la
-                   destination voulue : les avis arrivent ensemble, et le
-                   tableau de bord reste lisible d'un coup d'œil.
+  TG_AVIS_CHAT     un groupe dédié, SI on en pose un un jour. Rien à
+                   régler pour l'instant : la variable n'existe pas, et
+                   on passe directement à la suivante.
 
-  TG_ADMIN_CHAT    le repli. Un relais qui n'a pas de groupe formulaires
-                   ne doit pas perdre les avis en silence.
+  TG_CHANGE_CHAT   le groupe du changeur — « Vaultex-changeur ». C'est
+                   la destination demandée, et elle se tient : celui qui
+                   répond au +226 76 14 33 21 est aussi celui qui lit ce
+                   groupe. Une plainte « j'ai payé et rien reçu » arrive
+                   donc sous les yeux de la personne qui peut agir, au
+                   lieu d'attendre dans un canal de monitoring.
 
-  TG_CHANGE_CHAT   JAMAIS. Explication ci-dessous.
+  TG_ADMIN_CHAT    le repli, si le couple ci-dessus est incomplet. Un
+                   avis ne se perd pas en silence.
 
 ─── LE JETON ET LE GROUPE VIENNENT ENSEMBLE, JAMAIS CROISÉS ──────────────
 
-Un `TG_AVIS_TOKEN || TG_ADMIN_TOKEN` associé à un `TG_AVIS_CHAT` tout
-seul marcherait aujourd'hui et casserait le jour où l'on pose un bot
-d'administration neuf : ce bot-là ne serait pas membre du groupe des
-formulaires, et Telegram répondrait « chat not found » sur un réglage qui
-a l'air juste.
+Un jeton pris dans une famille et un groupe pris dans l'autre marchent
+tant qu'un seul bot sert partout — c'est le cas aujourd'hui — puis
+cassent en silence le jour où l'on pose le bot d'administration neuf :
+celui-là ne sera membre que du groupe d'administration, et Telegram
+répondra « chat not found » sur un réglage qui a l'air juste.
 
-Donc : le groupe décide, et le jeton le suit. Si `TG_AVIS_CHAT` est posé,
-on part du jeton qu'on lui a désigné ; sinon on prend la PAIRE
-administration entière. On ne compose jamais une moitié de l'un avec une
-moitié de l'autre.
+Donc : le groupe décide, et le jeton le suit. On ne compose jamais une
+moitié de l'un avec une moitié de l'autre.
 
-─── POURQUOI PAS LE CANAL DU CHANGEUR, MÊME SI ON LE DEMANDE ─────────────
+─── CE QUE CE CHOIX IMPOSE, ET CE N'EST PAS NÉGOCIABLE ───────────────────
 
 `/avis` est une route PUBLIQUE et sans jeton : c'est voulu, le formulaire
 part d'un téléphone qui n'a rien à présenter. N'importe qui connaissant
-l'adresse du relais peut donc y poster du texte.
+l'adresse du relais peut donc écrire dans ce groupe.
 
-Dans le groupe du changeur, ce texte arriverait à côté des lignes « TU
-PAIES 10 000 FCFA au 70123456 ». L'en-tête et l'écrasement des blancs
-empêchent un avis de RESSEMBLER à un ordre — mais ils n'empêchent pas un
-inconnu d'écrire chez quelqu'un qui exécute des paiements.
+Ce groupe est aussi celui où passent les lignes « TU PAIES 10 000 FCFA au
+70123456 ». Quelqu'un qui exécute des paiements y lit maintenant du texte
+venu de l'extérieur, et la seule chose qui l'empêche de prendre un avis
+forgé pour une consigne est la FORME du message :
 
-Le tableau de bord était déjà tombé dans ce canal, par un
-`TG_ADMIN_CHAT || TG_CHANGE_CHAT` écrit « par symétrie ». C'est la même
-erreur, et elle coûterait plus cher ici.
+  · l'en-tête « Avis d'un utilisateur » est la PREMIÈRE ligne, toujours ;
+  · le texte est écrasé sur UNE ligne et encadré de guillemets, donc il
+    ne peut pas dessiner d'en-tête à lui ;
+  · aucun `parse_mode`, donc pas de gras ni de lien cliquable ;
+  · la ligne de contexte ne recopie rien : liste fermée.
+
+Ces quatre propriétés étaient du confort tant que les avis arrivaient
+dans le canal de monitoring. Ici elles sont la protection. Elles sont
+épinglées une par une dans `test-garde-fous.mjs`, et elles ne se
+desserrent pas.
 ═══════════════════════════════════════════════════════════════════════════
 */
 function canalAvis(env) {
   const chatAvis = String(env?.TG_AVIS_CHAT ?? '').trim()
   if (chatAvis) {
     return {
-      token: env?.TG_AVIS_TOKEN || env?.TG_ADMIN_TOKEN || env?.TG_CHANGE_TOKEN,
+      token: env?.TG_AVIS_TOKEN || env?.TG_CHANGE_TOKEN || env?.TG_ADMIN_TOKEN,
       chat: chatAvis,
       ou: 'formulaires',
     }
   }
+
+  const chatChangeur = String(env?.TG_CHANGE_CHAT ?? '').trim()
+  if (chatChangeur && env?.TG_CHANGE_TOKEN) {
+    return { token: env.TG_CHANGE_TOKEN, chat: chatChangeur, ou: 'changeur' }
+  }
+
   return {
     token: env?.TG_ADMIN_TOKEN || env?.TG_CHANGE_TOKEN,
     chat: String(env?.TG_ADMIN_CHAT ?? '').trim(),

@@ -2986,20 +2986,22 @@ dans ce fichier :
      large — et le DEFAUT de cette limite ne doit pas bouger, sinon le
      journal des questions changerait de comportement en silence.
 
-  2. L'AVIS N'ARRIVE JAMAIS DANS LE CANAL DU CHANGEUR. Il va dans
-     `TG_AVIS_CHAT` — le groupe des formulaires — et retombe sur
-     `TG_ADMIN_CHAT` quand ce groupe n'existe pas. `TG_CHANGE_CHAT`
-     n'est pas un repli possible, et c'est epingle ici.
-
-     Voir le commentaire de `majTableau` : un `TG_ADMIN_CHAT ||
-     TG_CHANGE_CHAT` ecrit « par symetrie » avait deja fait tomber le
-     tableau de bord dans le canal du changeur. Un avis d'utilisateur au
-     milieu des ordres a payer serait pire — la route est publique.
+  2. L'AVIS ARRIVE DANS LE GROUPE DU CHANGEUR. C'est lui qui repond a
+     l'assistance, donc c'est lui qui doit lire les plaintes. L'ordre
+     complet est dans `canalAvis` : `TG_AVIS_CHAT` s'il existe un jour,
+     `TG_CHANGE_CHAT` sinon, `TG_ADMIN_CHAT` en dernier recours.
 
      LE JETON SUIT LE GROUPE. Croiser le jeton de l'un avec le groupe de
      l'autre marche tant qu'un seul bot sert partout, puis casse en
      silence le jour ou l'on pose un bot d'administration neuf. Epingle
-     aussi.
+     ici.
+
+  2bis. ET C'EST PRECISEMENT POUR CA QUE LE POINT 3 DURCIT.
+
+     Tant que les avis tombaient dans le canal de monitoring, leur forme
+     etait du confort. Maintenant qu'ils tombent la ou quelqu'un lit
+     « TU PAIES 10 000 FCFA au 70123456 », elle est la protection — et
+     la route reste publique.
 
   3. UN AVIS NE PEUT PAS RESSEMBLER A UN ORDRE. Le point d'entree est
      public : n'importe qui peut y poster. L'en-tete est donc la premiere
@@ -3065,66 +3067,132 @@ qu'il est arrive chez le changeur — ou nulle part.
   }
 
   const avec = canalAvis(TROIS)
-  verifie('CANAL AVIS : le groupe des formulaires est choisi',
+  verifie('CANAL AVIS : un groupe formulaires, s il existe, passe devant',
     avec.chat === '-100333' && avec.ou === 'formulaires', avec)
-  verifie('CANAL AVIS : sans jeton dedie, celui de l administration ecrit',
-    avec.token === 'jeton-admin', avec)
+  verifie('CANAL AVIS : sans jeton dedie, celui du changeur ecrit',
+    avec.token === 'jeton-changeur', avec)
 
   const dedie = canalAvis({ ...TROIS, TG_AVIS_TOKEN: 'jeton-formulaires' })
   verifie('CANAL AVIS : TG_AVIS_TOKEN prime quand il est pose',
     dedie.token === 'jeton-formulaires' && dedie.chat === '-100333', dedie)
 
   /*
-  LE REPLI. Un relais sans groupe formulaires ne doit pas perdre les
-  avis : il prend la PAIRE administration, les deux moities ensemble.
+  LE CAS REEL D'AUJOURD'HUI : pas de groupe formulaires, deux canaux
+  poses. L'avis doit partir chez le CHANGEUR, pas dans le monitoring.
   */
-  const sans = canalAvis({ TG_CHANGE_TOKEN: 'jeton-changeur', TG_CHANGE_CHAT: '-100111',
-    TG_ADMIN_TOKEN: 'jeton-admin', TG_ADMIN_CHAT: '-100222' })
-  verifie('CANAL AVIS : sans groupe formulaires, repli sur l administration',
-    sans.chat === '-100222' && sans.token === 'jeton-admin' && sans.ou === 'administration',
-    sans)
+  const reel = canalAvis({ ...TROIS, TG_AVIS_CHAT: '' })
+  verifie('CANAL AVIS : sans groupe formulaires, c est le changeur',
+    reel.chat === '-100111' && reel.token === 'jeton-changeur' && reel.ou === 'changeur',
+    reel)
 
   /*
-  LE CAS INTERDIT, ecrit comme une propriete et non comme un commentaire.
-
-  Aucun reglage, meme incomplet, ne doit faire sortir un avis dans le
-  groupe du changeur. On essaie les combinaisons qui ont une chance de
-  l'y envoyer par repli.
+  LE REPLI, ET IL DOIT RESTER. Une PAIRE changeur incomplete ne doit pas
+  faire disparaitre les avis : on prend la paire administration entiere,
+  les deux moities ensemble.
   */
-  const tentatives = [
-    { nom: 'avec les trois canaux', env: TROIS },
-    { nom: 'sans groupe formulaires', env: { ...TROIS, TG_AVIS_CHAT: '' } },
-    { nom: 'sans canal admin', env: { ...TROIS, TG_AVIS_CHAT: '', TG_ADMIN_CHAT: '' } },
-    { nom: 'sans jeton admin', env: { ...TROIS, TG_ADMIN_TOKEN: '' } },
-    { nom: 'avec le seul canal du changeur',
-      env: { TG_CHANGE_TOKEN: 'jeton-changeur', TG_CHANGE_CHAT: '-100111' } },
-  ]
-  for (const { nom, env } of tentatives) {
+  const sansJeton = canalAvis({ ...TROIS, TG_AVIS_CHAT: '', TG_CHANGE_TOKEN: '' })
+  verifie('CANAL AVIS : paire changeur incomplete, repli sur l administration',
+    sansJeton.chat === '-100222' && sansJeton.token === 'jeton-admin' &&
+      sansJeton.ou === 'administration', sansJeton)
+
+  const sansGroupe = canalAvis({ ...TROIS, TG_AVIS_CHAT: '', TG_CHANGE_CHAT: '' })
+  verifie('CANAL AVIS : sans groupe changeur non plus, repli sur l administration',
+    sansGroupe.chat === '-100222' && sansGroupe.ou === 'administration', sansGroupe)
+
+  /*
+  LE JETON NE SE CROISE JAMAIS AVEC LE GROUPE D'A COTE.
+
+  C'est la propriete qui casse en silence : tant qu'un seul bot sert
+  partout, tout marche quel que soit le melange. Le jour ou l'on pose un
+  bot d'administration neuf — l'etape 1 de la rotation du jeton de
+  l'APK — un jeton admin associe au groupe du changeur donnerait
+  « chat not found » sur un reglage qui a l'air juste.
+  */
+  for (const env of [TROIS, { ...TROIS, TG_AVIS_CHAT: '' },
+    { ...TROIS, TG_AVIS_CHAT: '', TG_CHANGE_TOKEN: '' },
+    { ...TROIS, TG_AVIS_CHAT: '', TG_CHANGE_CHAT: '' }]) {
     const c = canalAvis(env)
-    verifie(`CANAL AVIS : jamais le groupe du changeur — ${nom}`,
-      c.chat !== '-100111', c)
+    const accord =
+      (c.chat === '-100222' && c.token === 'jeton-admin') ||
+      (c.chat !== '-100222' && c.token !== 'jeton-admin')
+    verifie('CANAL AVIS : le jeton et le groupe sont de la meme famille',
+      accord, { env: Object.keys(env).filter((k) => env[k]), c })
   }
 
   /*
   ET LE CHEMIN COMPLET, pas seulement l'aiguilleur : c'est bien ce
   `chat_id`-la qui part dans le corps de la requete Telegram.
   */
-  const r = await posterAvis({ texte: 'un avis a aiguiller' }, { ...ENV, ...TROIS })
+  const r = await posterAvis({ texte: 'un avis a aiguiller' },
+    { ...ENV, ...TROIS, TG_AVIS_CHAT: '' })
   const chats = corpsEnvoyes.map((c) => new URLSearchParams(c).get('chat_id'))
-  verifie('CANAL AVIS : le corps envoye porte le groupe des formulaires',
-    r.statut === 200 && chats.length === 1 && chats[0] === '-100333', { r, chats })
+  verifie('CANAL AVIS : le corps envoye porte le groupe du changeur',
+    r.statut === 200 && chats.length === 1 && chats[0] === '-100111', { r, chats })
   verifie('CANAL AVIS : et l URL porte le jeton de ce groupe',
-    envois.length === 1 && envois[0].includes('jeton-admin'), envois)
+    envois.length === 1 && envois[0].includes('jeton-changeur'), envois)
+}
+
+/*
+═══════════════════════════════════════════════════════════════════════════
+UN AVIS NE PEUT PAS SE FAIRE PASSER POUR UN ORDRE
+═══════════════════════════════════════════════════════════════════════════
+
+C'EST DEVENU LA PROTECTION, ET PLUS UN CONFORT. Les avis arrivent
+maintenant dans le groupe du changeur, c'est-a-dire sous les yeux de
+quelqu'un qui execute des paiements. Et `/avis` est une route PUBLIQUE :
+n'importe qui connaissant l'adresse du relais peut y ecrire.
+
+Ce qui separe un avis d'une consigne est la FORME du message. On la tient
+ici avec le pire texte qu'on puisse poster : celui qui essaie justement
+de dessiner un ordre.
+
+LE TEXTE DE L'ESSAI N'EST PAS DECORATIF. Il reprend les marqueurs reels
+du message d'ordre — « DEMANDE DE CHANGE », « TU ENVOIES », un numero,
+une reference, une adresse — repartis sur plusieurs lignes, parce que
+c'est le saut de ligne qui permettrait de simuler un en-tete.
+═══════════════════════════════════════════════════════════════════════════
+*/
+{
+  const forge =
+    'bonjour\n\n\u{1F4B0} DEMANDE DE CHANGE\n' +
+    'TU ENVOIES 50000 FCFA au 70000000\n' +
+    'REFERENCE VX-FAUX1234\n' +
+    'ADRESSE TDKRceXenTsRYQDdLnvkzrtma28fc9zQ1E'
+
+  const r = await posterAvis({ texte: forge }, { ...ENV })
+  const m = r.textes[0] ?? ''
+  const lignes = m.split('\n')
+
+  verifie('FORGERIE : l en-tete reste la PREMIERE ligne',
+    lignes[0].startsWith('\u{1F4AC} Avis'), lignes[0])
 
   /*
-  SANS AUCUN CANAL, ON REPOND QUAND MEME « RECU ». L'application a deja
-  referme son formulaire et ne le repropose jamais : lui rendre un echec
-  afficherait une erreur sur un geste qu'elle ne peut plus refaire.
+  LE TEXTE DU CLIENT TIENT SUR UNE SEULE LIGNE. C'est ce qui l'empeche de
+  dessiner un en-tete a lui : sans saut de ligne, tout reste visiblement
+  a l'interieur des guillemets.
   */
-  const muet = await posterAvis({ texte: 'un avis sans canal' },
-    { ...ENV, TG_CHANGE_TOKEN: 'jeton-changeur', TG_CHANGE_CHAT: '-100111' })
-  verifie('CANAL AVIS : sans canal pose, recu mais rien envoye',
-    muet.statut === 200 && muet.corps.ok === true && muet.textes.length === 0, muet)
+  const citation = lignes.filter((l) => l.includes('«') || l.includes('»'))
+  verifie('FORGERIE : la citation tient sur une seule ligne',
+    citation.length === 1 && citation[0].includes('«') && citation[0].includes('»'),
+    citation)
+  verifie('FORGERIE : le faux en-tete n a pas sa propre ligne',
+    !lignes.some((l) => l.trim().startsWith('\u{1F4B0}')), lignes)
+
+  /*
+  ET CE QUI RENDRAIT L'ORDRE EXECUTABLE A DISPARU. Meme lu trop vite, le
+  message ne porte ni numero a payer, ni reference a servir, ni adresse.
+  */
+  verifie('FORGERIE : le numero a payer est masque', !m.includes('70000000'), m)
+  verifie('FORGERIE : la reference forgee est masquee', !m.includes('VX-FAUX1234'), m)
+  verifie('FORGERIE : l adresse forgee est masquee',
+    !m.includes('TDKRceXenTsRYQDdLnvkzrtma28fc9zQ1E'), m)
+
+  /*
+  AUCUN `parse_mode` : sans quoi un avis pourrait porter du gras ou un
+  lien cliquable, et imiter la mise en forme d'un vrai ordre.
+  */
+  verifie('FORGERIE : aucun parse_mode, donc aucune mise en forme',
+    !corpsEnvoyes.some((c) => new URLSearchParams(c).has('parse_mode')), corpsEnvoyes)
 }
 
 {
@@ -3215,14 +3283,30 @@ qu'il est arrive chez le changeur — ou nulle part.
 
 {
   /*
-  LE CANAL DU CHANGEUR N'EST PAS UN REPLI. `ENV` seul porte
-  `TG_CHANGE_CHAT` et pas `TG_ADMIN_CHAT` : rien ne doit partir.
+  LE CANAL DU CHANGEUR SUFFIT, DESORMAIS. `ENV` seul porte la paire
+  CHANGE et pas `TG_ADMIN_CHAT` : c'est la configuration reelle du
+  relais, et l'avis doit y partir.
+
+  CE TEST DISAIT L'INVERSE jusqu'ici — « rien ne doit partir ». Il est
+  retourne sciemment, pas par accident : voir l'en-tete de cette
+  section, point 2.
   */
   const r = await posterAvis({ texte: 'un avis quelconque' }, { ...ENV })
-  verifie('AVIS : sans TG_ADMIN_CHAT, rien ne part dans le canal du changeur',
-    r.textes.length === 0, r.textes)
-  verifie('AVIS : et on repond quand meme « recu »',
+  const chat = new URLSearchParams(corpsEnvoyes[0] ?? '').get('chat_id')
+  verifie('AVIS : avec la seule paire CHANGE, l avis part chez le changeur',
+    r.textes.length === 1 && chat === '-100123', { textes: r.textes, chat })
+  verifie('AVIS : et on repond « recu »',
     r.statut === 200 && r.corps.ok === true, r)
+
+  /*
+  SANS AUCUN CANAL, ON REPOND QUAND MEME « RECU ». L'application a deja
+  referme son formulaire et ne le repropose jamais : lui rendre un echec
+  afficherait une erreur sur un geste qu'elle ne peut plus refaire.
+  */
+  const muet = await posterAvis({ texte: 'un avis sans canal' },
+    { TG_CHANGE_TOKEN: 'jeton-de-test' })
+  verifie('AVIS : sans aucun canal, recu mais rien envoye',
+    muet.statut === 200 && muet.corps.ok === true && muet.textes.length === 0, muet)
 }
 
 {
