@@ -430,6 +430,27 @@ avec `verifier-version.mjs`, avant de déployer.
                        Chacun retombe sur son équivalent CHANGE : un
                        relais à un seul canal fonctionne, tout arrive au
                        même endroit.
+
+─── LE TROISIÈME CANAL : LES FORMULAIRES ───────────────────────────────
+
+  TG_AVIS_CHAT         Groupe où arrivent les AVIS écrits depuis le
+                       téléphone. Facultatif : sans lui, les avis
+                       retombent dans le canal d'administration, comme
+                       avant.
+
+  TG_AVIS_TOKEN        Facultatif lui aussi. Le bot qui écrit dans ce
+                       groupe-là, s'il n'est pas celui de
+                       l'administration. Voir `canalAvis`.
+
+                       POURQUOI UN TROISIÈME. Le tableau de bord est
+                       fait pour être lu d'un coup d'œil : des chiffres,
+                       des alertes, rien d'autre. Les avis, eux, sont du
+                       texte libre qui arrive sans prévenir — mélangés
+                       au monitoring, ils enterrent l'alerte qu'on
+                       guettait.
+
+                       ET SURTOUT PAS DANS `TG_CHANGE_CHAT` : voir
+                       `canalAvis`, la route est publique.
 ═══════════════════════════════════════════════════════════════════════════
 */
 
@@ -456,7 +477,7 @@ et refuse de se taire quand il est en retard. Lancez-le avant de
 deployer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-const VERSION = 119
+const VERSION = 120
 
 const COINGECKO = 'https://api.coingecko.com'
 
@@ -8940,6 +8961,7 @@ export {
   reponseConnue,
   anonymiserQuestion,
   recevoirAvis,
+  canalAvis,
   separationCanaux,
   SYMBOLE_BINANCE,
   AVIS_MAX_JOUR,
@@ -11034,6 +11056,67 @@ Il n'empêche pas d'épuiser la journée au détriment des autres. Mais un
 avis perdu n'est pas un paiement perdu, et l'épuisement se voit.
 ═══════════════════════════════════════════════════════════════════════════
 */
+/*
+═══════════════════════════════════════════════════════════════════════════
+OÙ ATTERRIT UN AVIS — ET POURQUOI JAMAIS DANS LE CANAL DU CHANGEUR
+═══════════════════════════════════════════════════════════════════════════
+
+TROIS DESTINATIONS POSSIBLES, DEUX AUTORISÉES.
+
+  TG_AVIS_CHAT     le groupe des formulaires, quand il existe. C'est la
+                   destination voulue : les avis arrivent ensemble, et le
+                   tableau de bord reste lisible d'un coup d'œil.
+
+  TG_ADMIN_CHAT    le repli. Un relais qui n'a pas de groupe formulaires
+                   ne doit pas perdre les avis en silence.
+
+  TG_CHANGE_CHAT   JAMAIS. Explication ci-dessous.
+
+─── LE JETON ET LE GROUPE VIENNENT ENSEMBLE, JAMAIS CROISÉS ──────────────
+
+Un `TG_AVIS_TOKEN || TG_ADMIN_TOKEN` associé à un `TG_AVIS_CHAT` tout
+seul marcherait aujourd'hui et casserait le jour où l'on pose un bot
+d'administration neuf : ce bot-là ne serait pas membre du groupe des
+formulaires, et Telegram répondrait « chat not found » sur un réglage qui
+a l'air juste.
+
+Donc : le groupe décide, et le jeton le suit. Si `TG_AVIS_CHAT` est posé,
+on part du jeton qu'on lui a désigné ; sinon on prend la PAIRE
+administration entière. On ne compose jamais une moitié de l'un avec une
+moitié de l'autre.
+
+─── POURQUOI PAS LE CANAL DU CHANGEUR, MÊME SI ON LE DEMANDE ─────────────
+
+`/avis` est une route PUBLIQUE et sans jeton : c'est voulu, le formulaire
+part d'un téléphone qui n'a rien à présenter. N'importe qui connaissant
+l'adresse du relais peut donc y poster du texte.
+
+Dans le groupe du changeur, ce texte arriverait à côté des lignes « TU
+PAIES 10 000 FCFA au 70123456 ». L'en-tête et l'écrasement des blancs
+empêchent un avis de RESSEMBLER à un ordre — mais ils n'empêchent pas un
+inconnu d'écrire chez quelqu'un qui exécute des paiements.
+
+Le tableau de bord était déjà tombé dans ce canal, par un
+`TG_ADMIN_CHAT || TG_CHANGE_CHAT` écrit « par symétrie ». C'est la même
+erreur, et elle coûterait plus cher ici.
+═══════════════════════════════════════════════════════════════════════════
+*/
+function canalAvis(env) {
+  const chatAvis = String(env?.TG_AVIS_CHAT ?? '').trim()
+  if (chatAvis) {
+    return {
+      token: env?.TG_AVIS_TOKEN || env?.TG_ADMIN_TOKEN || env?.TG_CHANGE_TOKEN,
+      chat: chatAvis,
+      ou: 'formulaires',
+    }
+  }
+  return {
+    token: env?.TG_ADMIN_TOKEN || env?.TG_CHANGE_TOKEN,
+    chat: String(env?.TG_ADMIN_CHAT ?? '').trim(),
+    ou: 'administration',
+  }
+}
+
 async function recevoirAvis(requete, env) {
   let corps = null
   try {
@@ -11054,8 +11137,7 @@ async function recevoirAvis(requete, env) {
     return json({ ok: false, raison: "assez d'avis pour aujourd'hui" }, 0, 429)
   }
 
-  const token = env?.TG_ADMIN_TOKEN || env?.TG_CHANGE_TOKEN
-  const chat = env?.TG_ADMIN_CHAT
+  const { token, chat } = canalAvis(env)
   /*
   SANS CANAL CONFIGURÉ, ON RÉPOND QUAND MÊME « REÇU ».
 

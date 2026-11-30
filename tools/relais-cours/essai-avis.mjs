@@ -285,10 +285,13 @@ if (r.statut === 200 && r.corps?.ok === true) {
     a déjà refermé son formulaire et ne le reproposera jamais, donc lui
     rendre une erreur lui ferait afficher un échec sur un geste qu'elle ne
     peut plus refaire. Mais sur ce PC, où l'on vérifie, « reçu » sans
-    `TG_ADMIN_CHAT` doit se lire comme un réglage manquant.
+    canal doit se lire comme un réglage manquant.
     */
-    console.log('⚠️  Accepte, mais TG_ADMIN_CHAT n est pas posee sur le Worker.')
-    console.log('   Rien n arrivera dans Telegram tant qu elle manque.')
+    console.log('⚠️  Accepte, mais aucun canal d avis n est pose sur le Worker.')
+    console.log('   Il en faut un des deux :')
+    console.log('     TG_AVIS_CHAT   le groupe des formulaires — le bon')
+    console.log('     TG_ADMIN_CHAT  le repli, si le premier n existe pas')
+    console.log('   Rien n arrivera dans Telegram tant que les deux manquent.')
     process.exitCode = 1
   } else {
     console.log('✅ Parti. Va LIRE le message dans le canal : c est le seul')
@@ -298,7 +301,9 @@ if (r.statut === 200 && r.corps?.ok === true) {
     console.log('   · la premiere ligne est bien l en-tete « Avis d un utilisateur »')
     console.log('   · le texte tient sur UNE ligne, entre guillemets')
     console.log('   · ni reference, ni numero, ni adresse, ni courriel')
-    console.log('   · le message est dans le canal de l ADMIN, pas celui du changeur')
+    console.log('   · le message est dans le groupe des FORMULAIRES')
+    console.log('     (ou, a defaut de TG_AVIS_CHAT, dans celui de l admin)')
+    console.log('   · et SURTOUT PAS dans celui du changeur, ou passent les ordres')
   }
 } else if (r.statut === 429) {
   console.log('⚠️  429 — les 60 avis du jour sont atteints.')

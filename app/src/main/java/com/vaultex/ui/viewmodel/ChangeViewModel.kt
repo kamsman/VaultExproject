@@ -320,6 +320,44 @@ data class ChangeState(
     ═══════════════════════════════════════════════════════════════════════
     */
     val verification: Verification? = null,
+    /**
+     * Instant ou la recherche A REELLEMENT COMMENCE a chercher CE
+     * paiement-ci, en millisecondes. Zero tant qu'on ne cherche rien.
+     *
+     * ═══════════════════════════════════════════════════════════════════
+     * POURQUOI CE CHAMP N'EST PAS `confirmeA`
+     * ═══════════════════════════════════════════════════════════════════
+     *
+     * `GRACE_ACHAT_MS` laisse deux minutes avant d'afficher « aucun
+     * paiement ne correspond », pour que le SMS de l'operateur ait le
+     * temps d'arriver chez le changeur et de remonter au relais.
+     *
+     * Elle se comptait depuis `confirmeA`, c'est-a-dire depuis
+     * L'OUVERTURE DE L'ECRAN DE PAIEMENT. Or voici ce que fait un
+     * acheteur entre les deux :
+     *
+     *     t=0      l'ecran s'ouvre            ← l'ancien depart
+     *     t=0..3mn *144*2*1*...#, code secret, il attend son SMS
+     *     t=3mn    il revient, tape ses huit chiffres
+     *              premier sondage → ABSENT, le SMS n'a pas fini
+     *              de remonter — et les deux minutes sont deja
+     *              consommees depuis longtemps
+     *     t=3mn    « Aucun paiement ne correspond », en orange
+     *
+     * C'est exactement l'incident du 4 novembre que `GRACE_ACHAT_MS` a
+     * ete ecrit pour empecher : « quand j'ai mis le numero ca a refuse
+     * deux fois, dix secondes plus tard c'etait confirme ». La
+     * constante etait bonne ; elle protegeait la mauvaise fenetre.
+     *
+     * ─── LA VENTE N'EST PAS CONCERNEE, ET CE N'EST PAS UN OUBLI ───────
+     *
+     * Sa grace couvre « le temps d'aller envoyer sa crypto », qui
+     * commence bien a l'ouverture de l'ecran. Elle garde `confirmeA`.
+     * Meme idee, deux horloges, parce que les deux attentes ne
+     * commencent pas au meme instant.
+     * ═══════════════════════════════════════════════════════════════════
+     */
+    val rechercheDepuis: Long = 0L,
     /** Un sondage est en vol. */
     val rechercheEnCours: Boolean = false,
     /** Combien de fois on a demande : affiche pour que l'attente soit lisible. */
@@ -2281,12 +2319,33 @@ class ChangeViewModel @Inject constructor(
         if (s.referencePaiementUtile.isBlank() && !s.telephoneValide) {
             arreterVerification()
             _state.update {
-                it.copy(verification = null, rechercheEnCours = false, essais = 0)
+                it.copy(
+                    verification = null,
+                    rechercheEnCours = false,
+                    essais = 0,
+                    // On ne cherche plus rien : l'horloge de la grace
+                    // n'a plus d'objet. Voir [ChangeState.rechercheDepuis].
+                    rechercheDepuis = 0L,
+                )
             }
             return
         }
 
-        _state.update { it.copy(verification = null, essais = 0) }
+        /*
+        L'HORLOGE DE LA GRACE REPART ICI, a chaque modification du numero.
+
+        C'est le seul instant ou l'on sait que l'utilisateur vient de
+        declarer son paiement — et c'est de LA que le SMS de l'operateur
+        a besoin de quelques dizaines de secondes pour remonter. Voir
+        [ChangeState.rechercheDepuis] pour le deroule complet.
+        */
+        _state.update {
+            it.copy(
+                verification = null,
+                essais = 0,
+                rechercheDepuis = System.currentTimeMillis(),
+            )
+        }
         demarrerVerification(ATTENTE_FRAPPE)
     }
 

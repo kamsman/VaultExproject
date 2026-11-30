@@ -3408,13 +3408,13 @@ On le traite donc comme IMPOSSIBLE, ce qui est la vérité : rien n'a été
 vérifié. Les deux sorties apparaissent, et il peut avancer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-private enum class AffichageVerif { RECHERCHE, VERT, ABSENT, DEJA_SERVI, IMPOSSIBLE }
+internal enum class AffichageVerif { RECHERCHE, VERT, ABSENT, DEJA_SERVI, IMPOSSIBLE }
 
 /**
  * Le temps laisse a quelqu'un pour envoyer sa crypto avant qu'on dise
  * n'avoir rien trouve. Voir [affichageVerification].
  */
-private const val GRACE_VENTE_MS = 3 * 60 * 1000L
+internal const val GRACE_VENTE_MS = 3 * 60 * 1000L
 
 /**
  * Le meme temps, pour l'acheteur. Voir [affichageVerification].
@@ -3447,9 +3447,9 @@ private const val GRACE_VENTE_MS = 3 * 60 * 1000L
  * vraiment.
  * ═══════════════════════════════════════════════════════════════════════
  */
-private const val GRACE_ACHAT_MS = 2 * 60 * 1000L
+internal const val GRACE_ACHAT_MS = 2 * 60 * 1000L
 
-private fun affichageVerification(
+internal fun affichageVerification(
     state: com.vaultex.ui.viewmodel.ChangeState
 ): AffichageVerif {
     val v = state.verification
@@ -3498,15 +3498,37 @@ private fun affichageVerification(
     exactement la precision que ce seuil merite.
     ═══════════════════════════════════════════════════════════════════════
     */
-    if (v?.etat == com.vaultex.domain.fiat.EtatVerification.ABSENT && state.confirmeA > 0L) {
+    if (v?.etat == com.vaultex.domain.fiat.EtatVerification.ABSENT) {
         /*
-        LA MEME REGLE DES DEUX COTES, avec deux durees. Elle n'existait
-        que pour la vente, et l'achat la meritait autant — voir
-        [GRACE_ACHAT_MS] : le premier achat reel a affiche deux refus sur
-        un paiement parfaitement valide.
+        LA MEME REGLE DES DEUX COTES, avec deux durees ET DEUX DEPARTS.
+
+        Elle n'existait que pour la vente, et l'achat la meritait autant —
+        voir [GRACE_ACHAT_MS] : le premier achat reel a affiche deux refus
+        sur un paiement parfaitement valide.
+
+        ─── LES DEUX HORLOGES NE PARTENT PAS AU MEME INSTANT ─────────────
+
+        LA VENTE attend qu'on aille envoyer sa crypto : cette attente
+        commence a l'ouverture de l'ecran, donc a `confirmeA`.
+
+        L'ACHAT attend que le SMS de l'operateur remonte APRES que
+        l'utilisateur ait declare son paiement : cette attente-la commence
+        quand il tape son numero, donc a `rechercheDepuis`. La compter
+        depuis `confirmeA` rendait la grace deja perimee au moment precis
+        ou elle devait servir — le deroule est dans
+        [com.vaultex.ui.viewmodel.ChangeState.rechercheDepuis].
+
+        `maxOf` plutot que `rechercheDepuis` seul : tant que rien n'est
+        tape, il vaut zero, et l'achat garde alors le comportement de la
+        vente au lieu de perdre sa grace entierement.
         */
+        val depuis =
+            if (state.sens == SensChange.VENTE) state.confirmeA
+            else maxOf(state.confirmeA, state.rechercheDepuis)
         val grace = if (state.sens == SensChange.VENTE) GRACE_VENTE_MS else GRACE_ACHAT_MS
-        if (System.currentTimeMillis() - state.confirmeA < grace) return AffichageVerif.RECHERCHE
+        if (depuis > 0L && System.currentTimeMillis() - depuis < grace) {
+            return AffichageVerif.RECHERCHE
+        }
     }
 
     if (v == null) {

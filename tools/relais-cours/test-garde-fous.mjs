@@ -409,7 +409,7 @@ et plus rien ne se retrouve. Sans erreur, sans trace.
 ═══════════════════════════════════════════════════════════════════════════
 */
 
-import { recevoirSms, verifierVente, marquerValeur, recevoirOtp, marqueOtp, nettoyerIa, systemeAssistance, reponseConnue, anonymiserQuestion, recevoirAvis, AVIS_MAX_JOUR, separationCanaux, SYMBOLE_BINANCE, contactsVaultex, equipeVaultex } from './worker.js'
+import { recevoirSms, verifierVente, marquerValeur, recevoirOtp, marqueOtp, nettoyerIa, systemeAssistance, reponseConnue, anonymiserQuestion, recevoirAvis, canalAvis, AVIS_MAX_JOUR, separationCanaux, SYMBOLE_BINANCE, contactsVaultex, equipeVaultex } from './worker.js'
 
 const ENV_SMS = { CHANGE_SMS_TOKEN: 'jeton-du-robot' }
 
@@ -2986,11 +2986,20 @@ dans ce fichier :
      large — et le DEFAUT de cette limite ne doit pas bouger, sinon le
      journal des questions changerait de comportement en silence.
 
-  2. L'AVIS N'ARRIVE PAS DANS LE CANAL DU CHANGEUR. `recevoirAvis` lit
-     `TG_ADMIN_CHAT` SANS REPLI. Voir le commentaire de `majTableau` :
-     un `TG_ADMIN_CHAT || TG_CHANGE_CHAT` ecrit « par symetrie » avait
-     deja fait tomber le tableau de bord dans le canal du changeur. Un
-     avis d'utilisateur au milieu des ordres a payer serait pire.
+  2. L'AVIS N'ARRIVE JAMAIS DANS LE CANAL DU CHANGEUR. Il va dans
+     `TG_AVIS_CHAT` — le groupe des formulaires — et retombe sur
+     `TG_ADMIN_CHAT` quand ce groupe n'existe pas. `TG_CHANGE_CHAT`
+     n'est pas un repli possible, et c'est epingle ici.
+
+     Voir le commentaire de `majTableau` : un `TG_ADMIN_CHAT ||
+     TG_CHANGE_CHAT` ecrit « par symetrie » avait deja fait tomber le
+     tableau de bord dans le canal du changeur. Un avis d'utilisateur au
+     milieu des ordres a payer serait pire — la route est publique.
+
+     LE JETON SUIT LE GROUPE. Croiser le jeton de l'un avec le groupe de
+     l'autre marche tant qu'un seul bot sert partout, puis casse en
+     silence le jour ou l'on pose un bot d'administration neuf. Epingle
+     aussi.
 
   3. UN AVIS NE PEUT PAS RESSEMBLER A UN ORDRE. Le point d'entree est
      public : n'importe qui peut y poster. L'en-tete est donc la premiere
@@ -3035,6 +3044,87 @@ async function posterAvis(corps, env, cache) {
   */
   verifie('AVIS : aucun parse_mode n est pose',
     !corpsEnvoyes.some((c) => new URLSearchParams(c).has('parse_mode')), corpsEnvoyes)
+}
+
+/*
+═══════════════════════════════════════════════════════════════════════════
+OU L'AVIS ATTERRIT — LES TROIS CAS, ET LE CAS INTERDIT
+═══════════════════════════════════════════════════════════════════════════
+
+`canalAvis` choisit la PAIRE jeton+groupe. Les quatre proprietes
+ci-dessous sont celles qui, si elles tombent, ne se voient pas : un avis
+mal aiguille part quand meme, Telegram repond 200, et personne ne sait
+qu'il est arrive chez le changeur — ou nulle part.
+═══════════════════════════════════════════════════════════════════════════
+*/
+{
+  const TROIS = {
+    TG_CHANGE_TOKEN: 'jeton-changeur', TG_CHANGE_CHAT: '-100111',
+    TG_ADMIN_TOKEN: 'jeton-admin', TG_ADMIN_CHAT: '-100222',
+    TG_AVIS_CHAT: '-100333',
+  }
+
+  const avec = canalAvis(TROIS)
+  verifie('CANAL AVIS : le groupe des formulaires est choisi',
+    avec.chat === '-100333' && avec.ou === 'formulaires', avec)
+  verifie('CANAL AVIS : sans jeton dedie, celui de l administration ecrit',
+    avec.token === 'jeton-admin', avec)
+
+  const dedie = canalAvis({ ...TROIS, TG_AVIS_TOKEN: 'jeton-formulaires' })
+  verifie('CANAL AVIS : TG_AVIS_TOKEN prime quand il est pose',
+    dedie.token === 'jeton-formulaires' && dedie.chat === '-100333', dedie)
+
+  /*
+  LE REPLI. Un relais sans groupe formulaires ne doit pas perdre les
+  avis : il prend la PAIRE administration, les deux moities ensemble.
+  */
+  const sans = canalAvis({ TG_CHANGE_TOKEN: 'jeton-changeur', TG_CHANGE_CHAT: '-100111',
+    TG_ADMIN_TOKEN: 'jeton-admin', TG_ADMIN_CHAT: '-100222' })
+  verifie('CANAL AVIS : sans groupe formulaires, repli sur l administration',
+    sans.chat === '-100222' && sans.token === 'jeton-admin' && sans.ou === 'administration',
+    sans)
+
+  /*
+  LE CAS INTERDIT, ecrit comme une propriete et non comme un commentaire.
+
+  Aucun reglage, meme incomplet, ne doit faire sortir un avis dans le
+  groupe du changeur. On essaie les combinaisons qui ont une chance de
+  l'y envoyer par repli.
+  */
+  const tentatives = [
+    { nom: 'avec les trois canaux', env: TROIS },
+    { nom: 'sans groupe formulaires', env: { ...TROIS, TG_AVIS_CHAT: '' } },
+    { nom: 'sans canal admin', env: { ...TROIS, TG_AVIS_CHAT: '', TG_ADMIN_CHAT: '' } },
+    { nom: 'sans jeton admin', env: { ...TROIS, TG_ADMIN_TOKEN: '' } },
+    { nom: 'avec le seul canal du changeur',
+      env: { TG_CHANGE_TOKEN: 'jeton-changeur', TG_CHANGE_CHAT: '-100111' } },
+  ]
+  for (const { nom, env } of tentatives) {
+    const c = canalAvis(env)
+    verifie(`CANAL AVIS : jamais le groupe du changeur — ${nom}`,
+      c.chat !== '-100111', c)
+  }
+
+  /*
+  ET LE CHEMIN COMPLET, pas seulement l'aiguilleur : c'est bien ce
+  `chat_id`-la qui part dans le corps de la requete Telegram.
+  */
+  const r = await posterAvis({ texte: 'un avis a aiguiller' }, { ...ENV, ...TROIS })
+  const chats = corpsEnvoyes.map((c) => new URLSearchParams(c).get('chat_id'))
+  verifie('CANAL AVIS : le corps envoye porte le groupe des formulaires',
+    r.statut === 200 && chats.length === 1 && chats[0] === '-100333', { r, chats })
+  verifie('CANAL AVIS : et l URL porte le jeton de ce groupe',
+    envois.length === 1 && envois[0].includes('jeton-admin'), envois)
+
+  /*
+  SANS AUCUN CANAL, ON REPOND QUAND MEME « RECU ». L'application a deja
+  referme son formulaire et ne le repropose jamais : lui rendre un echec
+  afficherait une erreur sur un geste qu'elle ne peut plus refaire.
+  */
+  const muet = await posterAvis({ texte: 'un avis sans canal' },
+    { ...ENV, TG_CHANGE_TOKEN: 'jeton-changeur', TG_CHANGE_CHAT: '-100111' })
+  verifie('CANAL AVIS : sans canal pose, recu mais rien envoye',
+    muet.statut === 200 && muet.corps.ok === true && muet.textes.length === 0, muet)
 }
 
 {
