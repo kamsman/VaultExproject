@@ -42,7 +42,7 @@ canal. L'aperçu dit ce qu'on attend ; Telegram dit ce qui est.
 */
 
 import { readFileSync } from 'node:fs'
-import { anonymiserQuestion } from './worker.js'
+import { anonymiserQuestion, VERSION } from './worker.js'
 
 /*
 UN TEXTE PIÉGÉ, et piégé avec ce que les gens écrivent vraiment.
@@ -171,6 +171,38 @@ const manque =
   : v < 106 ? '  ⚠️  les adresses BTC / DOGE / SOL ne sont masquees qu a partir de 106'
   : ''
 console.log(`Version : ${v ?? 'illisible'}${manque}`)
+
+/*
+═══════════════════════════════════════════════════════════════════════
+LE RELAIS EST-IL EN RETARD SUR CE DEPOT ?
+═══════════════════════════════════════════════════════════════════════
+
+MESURE, le 30 novembre : le deployeur annonce « En ligne : version 120 »
+et cet outil imprime « Version : 119 » trois secondes plus tard. Deux
+requetes successives tombees de part et d'autre d'un deploiement encore
+en cours de propagation — Cloudflare dit « Deployed » avant que toutes
+les machines servent le nouveau code.
+
+CE QUE CA COUTE SI ON NE LE DIT PAS. L'avis part dans la foulee, donc
+sur l'ANCIEN code, donc dans l'ANCIEN canal. On va ensuite le chercher
+dans le nouveau groupe, on ne l'y trouve pas, et on conclut que le
+correctif ne marche pas. Le plus cher n'est pas l'envoi perdu : c'est
+l'heure passee a corriger quelque chose qui etait deja juste.
+
+ON NE S'ARRETE PAS POUR AUTANT. Le texte transforme plus bas est calcule
+en local et reste exact ; seule la DESTINATION est incertaine. Refuser
+de continuer priverait du reste du diagnostic pour une raison qui se
+resout en relancant.
+═══════════════════════════════════════════════════════════════════════
+*/
+if (typeof v === 'number' && v < VERSION) {
+  console.log('')
+  console.log(`⚠️  CE DEPOT DECLARE ${VERSION}, LE RELAIS EN SERT ${v}.`)
+  console.log('   Si tu viens de deployer, la propagation n est pas finie :')
+  console.log('   attends une minute et relance. Tant que ce n est pas le')
+  console.log('   meme nombre, l avis part sur l ANCIEN code — et donc')
+  console.log('   peut-etre dans l ancien canal.')
+}
 
 // ─── 1. Ce que l'anonymisation fait du texte piégé ──────────────────────
 const texte = texteArg || PIEGE

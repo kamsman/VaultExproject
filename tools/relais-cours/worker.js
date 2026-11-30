@@ -8952,6 +8952,22 @@ export {
   systemeAssistance,
   reponseConnue,
   anonymiserQuestion,
+  /*
+  LA VERSION DU DEPOT, POUR QUE LES OUTILS PUISSENT LA COMPARER A CELLE
+  EN LIGNE.
+
+  MESURE, le 30 novembre : le deployeur annonce « En ligne : version
+  120 », et `essai-avis.mjs` imprime « Version : 119 » trois secondes
+  plus tard. Deux requetes successives tombees de part et d'autre d'un
+  deploiement en cours de propagation.
+
+  Ca n'a l'air de rien. Mais l'avis envoye dans la foulee est parti sur
+  l'ANCIEN code, donc dans l'ancien canal — et on cherche le message la
+  ou il n'est pas, en concluant que le correctif ne marche pas.
+
+  Un outil qui connait les deux nombres le dit tout seul.
+  */
+  VERSION,
   recevoirAvis,
   canalAvis,
   separationCanaux,
