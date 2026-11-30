@@ -47,6 +47,7 @@ La ligne 1288 tombe dans l'intervalle 1288-1290, donc la méthode est
 */
 
 import { readFileSync, existsSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 
 /** Les classes du mapping : obfusqué → { origine, methodes[] }. */
 function lireMapping(texte) {
@@ -342,8 +343,21 @@ const versionArg = (() => {
   return m ? m[1] : null
 })()
 
+/*
+LES ARCHIVES SONT COMPRESSEES DEPUIS LE 30 NOVEMBRE 2026, et les
+anciennes ne le sont pas. On cherche donc les deux formes.
+
+LE .gz EN PREMIER : c'est celle que produit desormais
+`archiver-mapping.mjs`. Un mapping fait 93 Mo en clair et 7 compresse,
+et GitHub refuse au-dela de cent — la forme compressee est la seule qui
+continuera d'exister.
+
+Les quatre archives deja poussees en clair restent lisibles : rien a
+reconvertir, l'outil accepte les deux.
+*/
 const candidats = [
   mappingArg,
+  versionArg ? `tools/mappings/${versionArg}/mapping.txt.gz` : null,
   versionArg ? `tools/mappings/${versionArg}/mapping.txt` : null,
   'app/build/outputs/mapping/release/mapping.txt',
 ].filter(Boolean)
@@ -368,7 +382,15 @@ if (!chemin) {
 }
 
 console.log(`\nmapping : ${chemin}`)
-const classes = lireMapping(readFileSync(chemin, 'utf8'))
+/*
+UN .gz SE DECOMPRESSE AVANT D'ETRE LU. Le test porte sur l'extension et
+non sur le contenu : un mapping en clair commence par des lignes de
+commentaire, un gzip par deux octets binaires, et confondre les deux
+rendrait « classes : 0 » sans dire pourquoi.
+*/
+const brut = readFileSync(chemin)
+const texte = chemin.endsWith('.gz') ? gunzipSync(brut).toString('utf8') : brut.toString('utf8')
+const classes = lireMapping(texte)
 console.log(`classes : ${classes.size}\n`)
 
 /*

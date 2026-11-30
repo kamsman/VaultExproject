@@ -45,3 +45,30 @@ qu'un retraçage absent.
 Un `mapping.txt` révèle les noms d'origine de tes classes. Ce dépôt est
 public, et ces noms le sont déjà : le code source est à côté. Rien de
 nouveau n'est divulgué.
+
+## Pourquoi les archives sont compressées
+
+Mesuré le 30 novembre 2026, au `git push` du mapping de la 1732 :
+
+> remote: warning: File .../mapping.txt is **92.89 MB**; this is larger than
+> GitHub's recommended maximum file size of 50.00 MB
+
+Quatre-vingt-treize mégaoctets, et la limite **dure** de GitHub est cent. La
+version suivante aurait été refusée — et un mapping qu'on ne peut pas pousser
+est un mapping perdu dès que le disque lâche.
+
+    92,9 Mo  →  7,3 Mo   (92 % de moins)
+
+Un `mapping.txt` est du texte extrêmement répétitif : des milliers de lignes
+qui partagent les mêmes noms de paquets. C'est le cas où gzip rend le plus.
+
+`archiver-mapping.mjs` écrit donc `mapping.txt.gz`, et `retracer.mjs` lit
+les **deux formes** — les quatre archives déjà poussées en clair restent
+lisibles, il n'y a rien à reconvertir.
+
+### Ce que ça ne répare pas
+
+Les quatre mappings déjà poussés en clair restent dans l'historique du dépôt,
+et y resteront : environ 370 Mo. Les en sortir demanderait de réécrire
+l'historique d'une branche partagée — plus risqué que le problème qu'on
+réglerait. Le dépôt restera donc lourd à cloner, mais il cessera de grossir.

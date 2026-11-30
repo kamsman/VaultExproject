@@ -37,6 +37,7 @@ qu'un build postérieur avait écrasé son mapping avant qu'on y pense.
 */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { gzipSync, gunzipSync } from 'node:zlib'
 
 const META = 'app/build/outputs/apk/release/output-metadata.json'
 const MAPPING = 'app/build/outputs/mapping/release/mapping.txt'
@@ -89,10 +90,42 @@ if (version.includes('$') || version.includes('{')) {
 }
 
 const dossier = `tools/mappings/${version}`
-const cible = `${dossier}/mapping.txt`
+/*
+═══════════════════════════════════════════════════════════════════════════
+ON ARCHIVE COMPRESSE — GITHUB REFUSE AU-DELA DE CENT MEGAOCTETS
+═══════════════════════════════════════════════════════════════════════════
+
+MESURE du 30 novembre 2026, au `git push` du mapping de la 1732 :
+
+    remote: warning: File .../mapping.txt is 92.89 MB; this is larger
+    than GitHub's recommended maximum file size of 50.00 MB
+
+Quatre-vingt-treize megaoctets, et la limite DURE de GitHub est cent. La
+version suivante aurait ete REFUSEE — et un mapping qu'on ne peut pas
+pousser est un mapping perdu des que le disque lache.
+
+    92,9 Mo  →  7,3 Mo   (92 % de moins, mesure sur un vrai mapping)
+
+Un mapping.txt est du texte extremement repetitif : des milliers de
+lignes qui partagent les memes noms de paquets. C'est le cas ou gzip
+rend le plus.
+
+CE QUE CA NE REPARE PAS : les quatre mappings deja pousses en clair
+restent dans l'historique du depot, et y resteront. Les en sortir
+demanderait de reecrire l'historique d'une branche partagee — plus
+risque que le probleme qu'on reglerait.
+═══════════════════════════════════════════════════════════════════════════
+*/
+const cible = `${dossier}/mapping.txt.gz`
 
 if (existsSync(cible)) {
-  const avant = readFileSync(cible)
+  /*
+  ON COMPARE LE CONTENU, PAS LES OCTETS COMPRESSES. Deux versions de
+  Node peuvent compresser le meme texte differemment ; comparer les
+  archives ferait alors crier « une archive DIFFERENTE existe » sur un
+  mapping pourtant identique, et bloquerait pour rien.
+  */
+  const avant = gunzipSync(readFileSync(cible))
   const apres = readFileSync(MAPPING)
   if (avant.equals(apres)) {
     console.log(`\n✅ Deja archive, a l'identique : ${cible}\n`)
@@ -112,9 +145,9 @@ if (existsSync(cible)) {
 }
 
 mkdirSync(dossier, { recursive: true })
-writeFileSync(cible, readFileSync(MAPPING))
+writeFileSync(cible, gzipSync(readFileSync(MAPPING)))
 
-const lignes = readFileSync(cible, 'utf8').split('\n').length
+const lignes = readFileSync(MAPPING, 'utf8').split('\n').length
 console.log(`\n✅ ${cible}`)
 console.log(`   version ${version} · ${lignes.toLocaleString('fr-FR')} lignes`)
 console.log('')
