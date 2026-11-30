@@ -456,7 +456,7 @@ et refuse de se taire quand il est en retard. Lancez-le avant de
 deployer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-const VERSION = 118
+const VERSION = 119
 
 const COINGECKO = 'https://api.coingecko.com'
 
@@ -3349,7 +3349,8 @@ const SOURCES_ACTUS = [
   pas.
   */
   { nom: 'CoinGecko Learn', theme: 'crypto', langue: 'en',
-    url: 'https://www.coingecko.com/learn.atom' },
+    url: 'https://www.coingecko.com/learn.atom',
+    logo: 'logo-coingecko.webp' },
 
   /*
   ─── FRANCE 24 : LE CHEMIN ECONOMIE, SANS ACCENT ───
