@@ -669,6 +669,42 @@ data class ChangeState(
     val telephoneValide: Boolean
         get() = telephone.count { it.isDigit() } == 8
 
+    /**
+     * Le champ porte quelque chose qui ne PEUT PAS etre un numero.
+     *
+     * ═══════════════════════════════════════════════════════════════════
+     * L'ECRAN DEVENAIT INERTE, ET NE DISAIT PAS POURQUOI
+     * ═══════════════════════════════════════════════════════════════════
+     *
+     * VECU SUR L'APPAREIL, sur un achat reel. Le paiement est fait, et
+     * dans « Numero qui a paye » on met le NUMERO DE LA TRANSACTION —
+     * celui que l'operateur renvoie par SMS. C'est une confusion
+     * naturelle : les deux s'appellent « numero », et celui de la
+     * transaction est justement celui qu'on a sous les yeux.
+     *
+     * Ce qui se passait alors : rien. La carte de verification ne
+     * s'affiche que si `telephoneValide` ou une reference existe, le
+     * bouton « Confirmer le paiement » reste eteint, et AUCUN message
+     * n'apparait. L'ecran ne refuse pas — il ne repond pas.
+     *
+     * Quelqu'un qui vient d'envoyer de l'argent reel se retrouve devant
+     * un ecran mort, sans savoir si c'est lui, le reseau, ou le
+     * changeur. C'est le pire moment du parcours pour ne rien dire.
+     *
+     * ─── POURQUOI SEULEMENT AU-DESSUS DE HUIT ─────────────────────────
+     *
+     * En dessous, on est en train d'ecrire : accuser a la troisieme
+     * touche serait le defaut qu'on vient de corriger deux fois sur cet
+     * ecran — reprocher avant que le reproche ait un sens.
+     *
+     * Au-dessus de huit, en revanche, ce n'est plus une saisie en cours :
+     * aucun numero Mobile Money d'ici n'a neuf chiffres. Le dire est sur,
+     * et c'est exactement le cas de la confusion ci-dessus.
+     * ═══════════════════════════════════════════════════════════════════
+     */
+    val telephoneTropLong: Boolean
+        get() = telephone.count { it.isDigit() } > 8
+
     /*
     ELLE EST TOUJOURS LA, SUR UNE VENTE.
 

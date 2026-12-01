@@ -2352,13 +2352,36 @@ private fun ColumnScope.EtapePaiement(
         clavier = androidx.compose.ui.text.input.KeyboardType.Phone,
         /*
         SUR UNE VENTE, UN NUMERO INCOMPLET ETEINT LE BOUTON : la raison
-        doit se voir a l'endroit ou on la corrige. Sur un achat il ne
-        bloque rien tant qu'une reference est donnee, donc on ne l'accuse
-        pas.
+        doit se voir a l'endroit ou on la corrige.
+
+        ─── ET SUR UN ACHAT, LE RAISONNEMENT AVAIT UN TROU ───────────────
+
+        Il etait ecrit ici : « sur un achat il ne bloque rien TANT QU'UNE
+        REFERENCE EST DONNEE, donc on ne l'accuse pas ». La condition est
+        exacte, et c'est elle qui manquait : sans reference, il bloque
+        tout.
+
+        Or le depot dit ailleurs que le numero seul est « le chemin de
+        ceux qui n'ont rien recopie, c'est-a-dire la plupart ». Le cas non
+        couvert n'etait donc pas un cas rare — c'etait le cas courant.
+
+        VECU SUR UN ACHAT REEL : le numero de la TRANSACTION mis dans ce
+        champ. La carte de verification ne s'affiche pas, le bouton reste
+        eteint, et rien n'est ecrit. L'ecran ne refuse pas, il se tait —
+        devant quelqu'un qui vient d'envoyer de l'argent.
+
+        ON NE TRAITE QUE LE CAS « TROP LONG », volontairement. En dessous
+        de huit chiffres on est en train d'ecrire, et accuser a la
+        troisieme touche serait le defaut inverse. Au-dessus, ce n'est
+        plus une saisie en cours : aucun numero d'ici n'a neuf chiffres.
         */
-        erreur = if (!achat && state.telephone.isNotBlank() && !state.telephoneValide) {
-            stringResource(R.string.change_telephone_vente_aide)
-        } else null,
+        erreur = when {
+            state.telephoneTropLong ->
+                stringResource(R.string.change_telephone_trop_long)
+            !achat && state.telephone.isNotBlank() && !state.telephoneValide ->
+                stringResource(R.string.change_telephone_vente_aide)
+            else -> null
+        },
         /*
         ═══════════════════════════════════════════════════════════════
         A QUI EST CE NUMERO, ET POUR QUOI FAIRE

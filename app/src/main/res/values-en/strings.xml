@@ -1218,6 +1218,7 @@
     <string name="change_retour_accueil">Back to home</string>
     <string name="action_acheter">Buy</string>
     <string name="change_telephone_aide">The one the money was sent from, even if it isn\'t yours.</string>
+    <string name="change_telephone_trop_long">A Mobile Money number has 8 digits. This is not the transaction number: it is the phone number the payment was sent from.</string>
     <string name="change_telephone_exemple">e.g. 70 12 34 56</string>
     <string name="change_copier_reference">Copy the reference</string>
     <string name="change_historique_titre">My recent requests</string>

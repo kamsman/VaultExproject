@@ -1253,6 +1253,15 @@
     <string name="change_retour_accueil">Retour à l\'accueil</string>
     <string name="action_acheter">Acheter</string>
     <string name="change_telephone_aide">Celui d\'où l\'argent est parti, même si ce n\'est pas le vôtre.</string>
+    <!--
+    CE MESSAGE NOMME LA CONFUSION, il ne se contente pas de compter.
+
+    « Numéro invalide » laisserait chercher la faute dans le numéro lui-même.
+    Or l\'erreur vécue est autre : on a saisi le numéro de la TRANSACTION,
+    celui que l\'opérateur renvoie par SMS, parce que c\'est celui qu\'on a
+    sous les yeux et que les deux s\'appellent « numéro ».
+    -->
+    <string name="change_telephone_trop_long">Un numéro Mobile Money a 8 chiffres. Ce n\'est pas le numéro de la transaction : c\'est le numéro de téléphone depuis lequel le paiement est parti.</string>
     <string name="change_telephone_exemple">Ex. 70 12 34 56</string>
     <string name="change_copier_reference">Copier la référence</string>
     <string name="change_historique_titre">Mes dernières demandes</string>
