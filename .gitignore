@@ -53,3 +53,12 @@ doge-sorties.json
 # deja du .gz, et `retracer.mjs` le lit en premier — cette ligne ferme la
 # porte a celui qui serait ajoute a la main.
 tools/mappings/**/mapping.txt
+
+# L'etat local de wrangler : cache de build, journaux, et selon les
+# versions des jetons de session. Rien de tout ca n'a sa place dans un
+# depot PUBLIC, et personne n'en a besoin pour deployer.
+tools/relais-cours/.wrangler/
+
+# La sortie d'un build. Elle porte des chemins absolus — donc le nom de
+# l'utilisateur de la machine — et elle est regeneree a chaque fois.
+build.log
