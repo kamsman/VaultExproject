@@ -47,3 +47,9 @@ doge-sorties.json
 # Secrets locaux de wrangler : jamais dans un depot public.
 .dev.vars
 .dev.vars.*
+
+# Un mapping NON COMPRESSE ne remonte pas : 93 Mo contre 7, et la limite
+# dure de GitHub est a 100 Mo par fichier. `archiver-mapping.mjs` ecrit
+# deja du .gz, et `retracer.mjs` le lit en premier — cette ligne ferme la
+# porte a celui qui serait ajoute a la main.
+tools/mappings/**/mapping.txt
