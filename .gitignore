@@ -26,6 +26,18 @@ firebase-service-account.json
 # Identifie un telephone precis : il n'a rien a faire dans le depot.
 tools/.jeton-fcm
 
+# ET TOUT FICHIER DE JETON, OU QU'IL SOIT.
+#
+# La ligne du dessus nommait UN chemin exact. Le jour ou la rotation du
+# jeton SMS a demande d'ecrire `.jeton-sms` dans `tools/relais-cours/`,
+# ce fichier n'etait couvert par rien — et ce depot est PUBLIC, et le
+# `git add -A` est un reflexe ici.
+#
+# Une liste se compte, elle ne s'echantillonne pas. Celle-ci prend la
+# forme plutot que les noms : n'importe quel `.jeton-...`, a n'importe
+# quelle profondeur.
+.jeton-*
+
 # Le robot SMS du changeur a son propre build, hors du projet principal.
 tools/changeur-sms/build/
 tools/changeur-sms/.gradle/
