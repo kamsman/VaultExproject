@@ -168,6 +168,32 @@ class EcranPrincipal : Activity() {
         )
         racine.addView(boutons)
 
+        /*
+        ═══════════════════════════════════════════════════════════════════
+        LA VERSION S'AFFICHE, PARCE QU'ON DIAGNOSTIQUE PAR CAPTURE
+        ═══════════════════════════════════════════════════════════════════
+
+        Le téléphone du changeur n'est jamais sous la main : il est chez
+        quelqu'un d'autre, et ce qui arrive ici arrive en photo. Or
+        `build.gradle.kts` dit pourquoi le numéro de version existe —
+        répondre à « laquelle est installée chez lui ». Il fallait pour ça
+        aller fouiller dans les paramètres d'Android, sur un appareil qu'on
+        n'a pas.
+
+        Posé juste au-dessus du journal, il part dans la même capture que
+        les lignes qu'on vient lire. La question ne se repose plus.
+        ═══════════════════════════════════════════════════════════════════
+        */
+        racine.addView(
+            petit(
+                "VaultEx Changeur " + try {
+                    packageManager.getPackageInfo(packageName, 0).versionName
+                } catch (_: Exception) {
+                    "?"
+                }
+            )
+        )
+
         racine.addView(etiquette("Journal"))
         vueJournal = TextView(this).apply {
             textSize = 12f
