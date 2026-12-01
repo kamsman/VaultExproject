@@ -49,7 +49,7 @@ publique connue, l'outil le dit.
 ═══════════════════════════════════════════════════════════════════════════
 */
 import { connect } from 'node:tls'
-import { createHash } from 'node:crypto'
+import { createHash, X509Certificate } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -103,14 +103,42 @@ function lireEpingles() {
 }
 
 /*
-L'EMPREINTE D'OKHTTP EST CELLE DE LA CLÉ PUBLIQUE, PAS DU CERTIFICAT.
+═══════════════════════════════════════════════════════════════════════════
+L'EMPREINTE D'OKHTTP EST CELLE DU SubjectPublicKeyInfo — PAS DE `pubkey`
+═══════════════════════════════════════════════════════════════════════════
 
-`cert.pubkey` donne le SubjectPublicKeyInfo tel quel ; c'est bien de
-celui-la que `CertificatePinner` prend le SHA-256. Prendre `cert.raw`
-donnerait un nombre qui a l'air juste et qui ne correspondra jamais.
+PREMIÈRE VERSION DE CET OUTIL : `createHash('sha256').update(cert.pubkey)`.
+Elle a déclaré les DEUX hôtes en échec le 1er décembre, dont ChangeNOW qui
+marchait parfaitement, et a invité à recopier ses valeurs dans CERT_PINS.
+Les recopier aurait coupé les deux hôtes chez les 223 utilisateurs — la
+panne qu'on venait de réparer, causée par l'outil censé l'éviter.
+
+MESURE, avec un serveur TLS local et deux certificats fabriqués pour ça :
+
+    clé RSA   : cert.pubkey == SPKI   ✅ identiques
+    clé EC    : cert.pubkey != SPKI   ❌ 29DHuamN… contre 8MKePGLC…
+
+Pour RSA les deux coïncident, et c'est tout le piège : sur un hôte RSA
+l'outil aurait eu raison, et on l'aurait cru. Il a fallu que les deux
+hôtes épinglés soient servis par Google Trust Services — WE1 et GTS
+Root R4 sont en ECDSA — pour que l'erreur se voie.
+
+`cert.pubkey` rend alors le POINT EC BRUT, sans l'en-tête ASN.1 qui dit
+de quelle courbe il s'agit. `CertificatePinner`, lui, hache la structure
+complète. Deux nombres, tous deux « l'empreinte de la clé publique ».
+
+LA FORME JUSTE passe par `X509Certificate`, qui réexporte explicitement
+en SPKI. On ne demande plus « la clé » : on demande la structure qu'OkHttp
+compare.
+═══════════════════════════════════════════════════════════════════════════
 */
 function empreinte(cert) {
-  return createHash('sha256').update(cert.pubkey).digest('base64')
+  if (!cert?.raw) return null
+  const spki = new X509Certificate(cert.raw).publicKey.export({
+    type: 'spki',
+    format: 'der',
+  })
+  return createHash('sha256').update(spki).digest('base64')
 }
 
 function chaineDe(hote) {
@@ -126,7 +154,7 @@ function chaineDe(hote) {
           chaine.push({
             sujet: cert.subject?.CN ?? cert.subject?.O ?? '(sans nom)',
             emetteur: cert.issuer?.O ?? cert.issuer?.CN ?? '(inconnu)',
-            pin: cert.pubkey ? empreinte(cert) : null,
+            pin: empreinte(cert),
           })
           cert = cert.issuerCertificate
         }
