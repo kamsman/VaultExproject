@@ -152,7 +152,24 @@ console.log(`\n✅ ${cible}`)
 console.log(`   version ${version} · ${lignes.toLocaleString('fr-FR')} lignes`)
 console.log('')
 console.log('   N\'OUBLIE PAS DE LE VERSIONNER :')
-console.log(`     git add ${dossier} && git commit -m "mapping ${version}"`)
+/*
+UN SEUL GUILLEMET, ET CE N'EST PAS UNE COQUETTERIE.
+
+Le nom de version porte un « ! » quand l'arbre est sale — et c'est le cas
+de presque tous les builds d'ici. Dans un bash interactif, un « ! » entre
+guillemets DOUBLES declenche l'expansion d'historique :
+
+    bash: !: event not found
+
+La commande qu'on imprime ici est faite pour etre collee telle quelle. On
+a deja perdu un tour la-dessus dans ce projet, et la regle y est ecrite :
+une commande avec un trou se colle avec le trou dedans. Une commande qui
+ne survit pas au copier-coller a le meme defaut.
+
+Les guillemets SIMPLES ne developpent rien. Le chemin en porte aussi,
+pour la meme raison.
+*/
+console.log(`     git add '${dossier}' && git commit -m 'mapping ${version}'`)
 console.log('')
 console.log('   Sur ta seule machine, un disque qui lache emporte toutes les')
 console.log('   versions distribuees — et avec elles, toute chance de lire')
