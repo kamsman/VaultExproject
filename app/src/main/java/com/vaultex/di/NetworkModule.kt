@@ -191,8 +191,11 @@ object NetworkModule {
         jamais coûteux : aucune transaction n'en dépend. Les soldes réels et
         la détection de dépôt passent par les nœuds RPC, pas par ces hôtes.
 
-      · api.trongrid.io — épinglé par prudence : il sert aussi à construire
-        des transactions TRON, pas seulement à lire des soldes.
+      · api.trongrid.io — CRITIQUE, au même titre que ChangeNOW. Cette ligne
+        disait « épinglé par prudence » ; c'était faux. Le serveur CONSTRUIT
+        la transaction (`wallet/createtransaction`) et le téléphone signe le
+        `raw_data_hex` reçu sans relire le destinataire. Une réponse altérée
+        fait signer un paiement vers l'attaquant. Perte directe, irréversible.
 
       · api.flutterwave.com — retiré : l'API est câblée mais jamais appelée,
         aucun écran ne l'utilise.
@@ -217,9 +220,62 @@ object NetworkModule {
             "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=",
             "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c="
         ),
-        // ─ TronGrid : construction de transactions TRON ─
-        //   Amazon : RSA 2048 M04 (intermédiaire) + Amazon Root CA 1
+        /*
+        ─ TronGrid : CONSTRUCTION DE TRANSACTIONS TRON ─────────────────────
+        ═══════════════════════════════════════════════════════════════════
+        PANNE DU 1er DÉCEMBRE 2026 : TRONGRID A CHANGÉ D'AUTORITÉ
+        ═══════════════════════════════════════════════════════════════════
+
+        Plus de cent rapports en quelques heures, tous identiques, depuis les
+        223 installations à la fois. Aucune ligne de code n'avait bougé :
+        c'est le SERVEUR qui a change de certificat, d'Amazon vers Google
+        Trust Services.
+
+        Chaîne réellement présentée aux appareils, lue dans les rapports :
+
+            CN=api.trongrid.io            (feuille, non épinglée)
+            CN=WE1, Google Trust Services (intermédiaire)
+            CN=GTS Root R4                (racine)
+
+        ─── LES DEUX ANCIENNES EMPREINTES SONT GARDÉES ────────────────────
+
+        Une migration d'autorité ne bascule pas d'un coup : selon le serveur
+        de bordure atteint, un appareil peut encore recevoir l'ancienne
+        chaîne Amazon. `CertificatePinner` accepte dès qu'UNE empreinte de
+        la liste correspond à UN certificat de la chaîne — les quatre
+        ensemble couvrent donc les deux mondes.
+
+        À RETIRER AU PROCHAIN RELEASE, une fois la migration confirmée
+        terminée par `node tools/verifier-pins.mjs`. Garder deux autorités
+        là où une suffit élargit ce qu'on accepte, et ça ne se justifie que
+        pendant la bascule.
+
+        ─── ET CETTE ÉPINGLE NE SE RETIRE PAS ─────────────────────────────
+
+        Le commentaire disait « épinglé par prudence ». C'était faux, et il
+        a fallu cette panne pour le lire : `SendCryptoUseCase` appelle
+        `wallet/createtransaction` et `wallet/triggersmartcontract`, puis
+        signe le `raw_data_hex` RENVOYÉ PAR LE SERVEUR — sans relire le
+        destinataire ni le montant qu'il contient.
+
+        Un intercepteur sur cet hôte peut donc renvoyer une transaction qui
+        paie quelqu'un d'autre, et le portefeuille la signe. Cette épingle
+        est exactement aussi critique que celle de ChangeNOW. La retirer
+        pour « faire passer la panne » échangerait une indisponibilité
+        contre une perte de fonds.
+
+        Empreintes Google relevées le 1er décembre 2026 dans les rapports
+        d'appareils réels — et déjà présentes trois lignes plus haut pour
+        ChangeNOW, qui utilise la même autorité. Les deux sources
+        concordent.
+        ═══════════════════════════════════════════════════════════════════
+        */
         "api.trongrid.io" to listOf(
+            // Google Trust Services : WE1 (intermédiaire) + GTS Root R4
+            "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=",
+            "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=",
+            // Amazon : RSA 2048 M04 (intermédiaire) + Amazon Root CA 1
+            // — gardées le temps de la bascule, voir ci-dessus
             "sha256/G9LNNAql897egYsabashkzUCTEJkWBzgoEtk8X/678c=",
             "sha256/++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI="
         )
