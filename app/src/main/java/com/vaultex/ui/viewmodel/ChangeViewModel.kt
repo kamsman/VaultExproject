@@ -841,6 +841,50 @@ data class ChangeState(
                 p.plafondPour(monnaie, fcfaParDollar, prix, achat = false) / venteFcfa
             v = minOf(v, kotlin.math.floor(plafondCrypto))
         }
+
+        /*
+        ═══════════════════════════════════════════════════════════════════
+        LE PLANCHER COMPTE AUTANT QUE LE PLAFOND — ET IL MANQUAIT
+        ═══════════════════════════════════════════════════════════════════
+
+        VU SUR L'APPAREIL, en USDT-BNB. Solde 12,538714. L'ecran affiche
+        cote a cote :
+
+            Tout : 11                        ← ce bouton
+            ❌ Minimum : 12 USDT-BNB.        ← et ce refus
+
+        Le 11 est pourtant JUSTE : la vente part en montant marque, on tape
+        11 et on envoie 11,xxx, donc il faut garder de quoi payer la
+        decimale. Avec 12,538714, un montant marque en 12 pourrait reclamer
+        12,999 — impossible. La reserve de `floor(solde - 0.999)` est la
+        pour ca.
+
+        CE QUI EST FAUX, c'est de le PROPOSER. Ce solde ne permet aucune
+        vente : le bouton invite a une operation que l'ecran refusera a la
+        ligne suivante, et l'utilisateur doit le decouvrir en essayant.
+
+        C'est le meme defaut que le commentaire du dessus dit avoir referme
+        « pour de bon » en bornant par le plafond. Il manquait l'autre
+        cote. Un bouton qui propose un montant refuse reste un bouton qui
+        ment, que le refus vienne du haut ou du bas.
+
+        ─── LA MEME FORMULE QUE CELLE QUI S'AFFICHE ───────────────────────
+
+        `ceil(minimumFcfa / venteFcfa)` est exactement ce que calcule
+        `borne(..., versLeHaut = true)` dans ChangeScreen pour ecrire
+        « Minimum : 12 USDT-BNB ». Les deux doivent rendre le meme nombre,
+        sinon on reconstruit le defaut que `SeuilAfficheTest` surveille :
+        un seuil affiche qui n'est pas le seuil applique.
+
+        A TERME ce calcul n'aura qu'un seul domicile et `borne` le lira
+        ici. En attendant, `ToutVendableTest` epingle leur accord.
+        ═══════════════════════════════════════════════════════════════════
+        */
+        if (venteFcfa != null && venteFcfa > 0.0) {
+            val minFcfa = minimumFcfa()
+            if (minFcfa > 0.0 && v < kotlin.math.ceil(minFcfa / venteFcfa)) return 0.0
+        }
+
         return if (v >= 1.0) v else 0.0
     }
 
