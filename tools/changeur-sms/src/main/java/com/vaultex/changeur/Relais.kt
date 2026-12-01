@@ -229,8 +229,45 @@ object Relais {
         "transmis"
     }
 
+    /*
+    ═══════════════════════════════════════════════════════════════════════
+    SUR UN 422, LA RAISON NE SUFFIT PAS — IL FAUT LE TEXTE
+    ═══════════════════════════════════════════════════════════════════════
+
+    VU DANS LE JOURNAL D'UN VRAI TÉLÉPHONE DE CHANGEUR :
+
+        01/12 16:02  ✗ rattrape : refus 422 : format non reconnu
+        01/12 16:02  ✗ rattrape : refus 422 : format non reconnu
+        01/12 16:02  ✗ rattrape : refus 422 : format non reconnu
+
+    Trois encaissements que le relais n'a pas su lire, et pas un mot sur
+    CE QU'IL A VU. Or chacun de ces trois est peut-être un client qui a
+    payé et dont l'achat ne sera jamais vérifié tout seul.
+
+    Le relais, lui, fait sa part. Son commentaire le dit mot pour mot :
+    « le changeur a besoin de voir ce que le relais n'a pas su lire pour
+    que le motif soit corrigé. C'est SON propre SMS, rendu à SON propre
+    appareil, derrière le jeton. » Il renvoie donc `texte` à côté de
+    `raison` — et cette fonction ne lisait que `raison`.
+
+    La moitié du mécanisme existait, l'autre jetait le résultat. Sans
+    cela, un format d'opérateur qui change se manifeste par des achats
+    qui cessent d'être vérifiés, sans rien pour dire pourquoi : exactement
+    ce que le relais cherchait à éviter.
+
+    ─── COURT, PARCE QUE C'EST UNE LIGNE DE JOURNAL ──────────────────────
+
+    Le relais borne déjà à 200 caractères. On en garde 80 : assez pour
+    reconnaître le motif et le recopier, pas assez pour noyer les lignes
+    voisines. Les blancs sont écrasés — un SMS en porte, et une ligne de
+    journal n'en veut pas.
+    ═══════════════════════════════════════════════════════════════════════
+    */
     private fun raison(reponse: String): String = try {
-        org.json.JSONObject(reponse).optString("raison").ifEmpty { "sans raison" }
+        val o = org.json.JSONObject(reponse)
+        val r = o.optString("raison").ifEmpty { "sans raison" }
+        val t = o.optString("texte").replace(Regex("\\s+"), " ").trim()
+        if (t.isEmpty()) r else "$r — « ${t.take(80)} »"
     } catch (_: Exception) {
         "reponse illisible"
     }
