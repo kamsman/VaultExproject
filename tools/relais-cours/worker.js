@@ -469,7 +469,7 @@ et refuse de se taire quand il est en retard. Lancez-le avant de
 deployer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-const VERSION = 121
+const VERSION = 122
 
 const COINGECKO = 'https://api.coingecko.com'
 
@@ -8963,7 +8963,7 @@ pousser à chaque modification, donc une occasion de plus d'oublier.
 */
 const CONFIDENTIALITE_MD = `# Politique de Confidentialité — VaultEx
 
-**Dernière mise à jour : 24 juillet 2026**
+**Dernière mise à jour : 2 décembre 2026**
 
 Cette politique explique quelles données VaultEx (« l'Application ») traite, comment et pourquoi. Nous avons conçu VaultEx pour collecter **le strict minimum**.
 
@@ -8971,7 +8971,8 @@ Cette politique explique quelles données VaultEx (« l'Application ») traite, 
 
 ## 1. En résumé
 
-- **Nous ne demandons aucun compte**, aucun nom, aucun e-mail, aucun numéro de téléphone, aucune pièce d'identité.
+- **Nous ne demandons aucun compte**, aucun nom, aucun e-mail, aucune pièce d'identité.
+- **Une seule exception, et vous la choisissez** : si vous échangez de la crypto contre des francs, votre numéro Mobile Money est nécessaire — c'est par lui que l'argent arrive. Voir la section 3.5.
 - **Nous n'avons jamais accès** à votre phrase de récupération, à vos clés privées ni à vos fonds.
 - **Nous ne vendons aucune donnée** et n'affichons aucune publicité.
 
@@ -9021,6 +9022,27 @@ Ces informations **ne contiennent ni votre identité, ni vos adresses de portefe
 ### 3.4 Service d'échange tiers
 
 Lorsque vous réalisez un échange, les informations nécessaires à l'opération (montant, cryptomonnaies concernées, adresse de réception, adresse de remboursement) sont transmises au prestataire d'échange **ChangeNOW**, qui les traite selon **sa propre politique de confidentialité**. Nous vous invitons à en prendre connaissance sur son site.
+
+### 3.5 Échange contre des francs (Orange Money)
+
+Cette fonctionnalité est **facultative**. Si vous ne l'utilisez pas, rien de ce qui suit ne vous concerne : l'Application fonctionne entièrement sans elle.
+
+**Ce qui est transmis.** Lorsque vous achetez ou vendez de la crypto contre des francs, les informations suivantes quittent votre téléphone :
+
+- votre **numéro Mobile Money** — celui qui a payé, ou celui qui doit être payé ;
+- le **montant** en francs et en cryptomonnaie ;
+- l'**adresse de réception** de la crypto ;
+- la **référence** tirée au sort par l'Application (ex. « VX-8F3A1C ») et, si vous la saisissez, la référence du paiement inscrite dans le SMS de votre opérateur.
+
+**À qui.** Ces informations sont reçues par notre relais, puis transmises à **l'échangeur** — la personne qui encaisse votre paiement Mobile Money et vous verse vos francs ou votre crypto. Il les reçoit dans un canal privé. Son nom et son numéro vous sont affichés dans l'Application avant toute opération.
+
+**Pourquoi le numéro est indispensable.** C'est la seule façon de rapprocher votre paiement du bon ordre, et la seule façon de vous payer. Un échange ne peut pas se faire sans lui.
+
+**Les SMS de l'opérateur.** Pour que votre achat soit vérifié automatiquement, le téléphone de l'échangeur transmet à notre relais les SMS d'encaissement qu'il reçoit d'Orange Money. Ces SMS contiennent le numéro de l'expéditeur du paiement, le montant et la référence de l'opération. Aucun autre message n'est transmis : seuls les SMS provenant de l'opérateur sont retenus.
+
+**Combien de temps.** Notre relais conserve votre numéro jusqu'à **trente jours**, le temps d'éviter qu'un même paiement serve deux fois et de compter les opérations du jour. Les autres éléments sont effacés sous **vingt-quatre heures**. Le message reçu par l'échangeur, lui, reste dans son canal privé tant qu'il ne l'efface pas.
+
+**Ce qui ne change pas.** Nous n'avons toujours accès ni à votre phrase de récupération, ni à vos clés privées, ni à vos fonds. Un échange ne nous donne aucun pouvoir sur votre portefeuille.
 
 ## 4. Autorisations demandées par l'Application
 
