@@ -4019,10 +4019,29 @@ Google Play lit la page publique. Les 223 lisent celle de l'APK.
 ═══════════════════════════════════════════════════════════════════════════
 */
 {
+  /*
+  LES FINS DE LIGNE SONT NORMALISEES AVANT DE COMPARER.
+
+  MESURE, au premier deploiement : le garde-fou a refuse de passer sur
+
+      fichier « # Politique de Confidentialite — VaultEx\r »
+
+  Ce \r. Sur Windows, git livre le fichier en CRLF tandis que la copie
+  embarquee dans worker.js est en LF. Le TEXTE est identique ; c'est le
+  stockage qui differe, et personne ne corrigera jamais ca a la main.
+
+  Ce qu'on veut tenir ici, c'est que les deux copies DISENT la meme
+  chose — pas qu'elles soient octet pour octet le meme fichier sur tous
+  les systemes. On normalise donc les deux cotes de la meme facon, et le
+  test reste strict sur tout le reste : un seul accent change le fait
+  encore tomber, c'est verifie.
+  */
+  const memeTexte = (t) => t.replace(/\r\n/g, '\n').replace(/\n+$/, '')
+
   const chemin = new URL('../../app/src/main/assets/confidentialite.md', import.meta.url)
   let fichier = null
   try {
-    fichier = readFileSync(chemin, 'utf8').replace(/\n+$/, '')
+    fichier = memeTexte(readFileSync(chemin, 'utf8'))
   } catch (_) { /* absent : dit par la verification suivante */ }
 
   verifie('CONFIDENTIALITE : le fichier de l application est lisible',
@@ -4030,9 +4049,9 @@ Google Play lit la page publique. Les 223 lisent celle de l'APK.
 
   if (fichier !== null) {
     verifie('CONFIDENTIALITE : les deux copies sont identiques',
-      CONFIDENTIALITE_MD.replace(/\n+$/, '') === fichier,
+      memeTexte(CONFIDENTIALITE_MD) === fichier,
       (() => {
-        const a2 = CONFIDENTIALITE_MD.split('\n'), b2 = fichier.split('\n')
+        const a2 = memeTexte(CONFIDENTIALITE_MD).split('\n'), b2 = fichier.split('\n')
         for (let i = 0; i < Math.max(a2.length, b2.length); i++) {
           if (a2[i] !== b2[i]) {
             return `ligne ${i + 1} : worker « ${a2[i] ?? '(fin)'} » / fichier « ${b2[i] ?? '(fin)'} »`
