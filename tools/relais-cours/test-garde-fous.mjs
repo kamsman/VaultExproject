@@ -409,7 +409,8 @@ et plus rien ne se retrouve. Sans erreur, sans trace.
 ═══════════════════════════════════════════════════════════════════════════
 */
 
-import { recevoirSms, verifierVente, marquerValeur, recevoirOtp, marqueOtp, nettoyerIa, systemeAssistance, reponseConnue, anonymiserQuestion, recevoirAvis, canalAvis, AVIS_MAX_JOUR, separationCanaux, SYMBOLE_BINANCE, contactsVaultex, equipeVaultex } from './worker.js'
+import { recevoirSms, verifierVente, marquerValeur, recevoirOtp, marqueOtp, nettoyerIa, systemeAssistance, reponseConnue, anonymiserQuestion, recevoirAvis, canalAvis, AVIS_MAX_JOUR, separationCanaux,
+  CONFIDENTIALITE_MD, markdownEnHtml, pageConfidentialite, SYMBOLE_BINANCE, contactsVaultex, equipeVaultex } from './worker.js'
 
 const ENV_SMS = { CHANGE_SMS_TOKEN: 'jeton-du-robot' }
 
@@ -3996,6 +3997,86 @@ n'en a pas reste prudent.
   const texteDefaut = await defaut.text()
   verifie('ARRET : sans CHANGE_ACTIF, le service reste ouvert',
     !/momentanement ferme/i.test(texteDefaut), texteDefaut.slice(0, 80))
+}
+
+/*
+═══════════════════════════════════════════════════════════════════════════
+LA POLITIQUE DE CONFIDENTIALITE EST DUPLIQUEE : ELLE NE DOIT PAS DIVERGER
+═══════════════════════════════════════════════════════════════════════════
+
+Le texte vit a deux endroits :
+
+  app/src/main/assets/confidentialite.md   lu par LegalScreen, HORS LIGNE
+  CONFIDENTIALITE_MD dans worker.js        servi sur /confidentialite
+
+La duplication est assumee — un Worker n'a pas de disque, il ne peut pas
+ouvrir le fichier au moment de la requete. Ce qui ne l'est pas, c'est la
+DIVERGENCE : l'application promettrait une chose a ses utilisateurs, la
+page publique une autre, et c'est celle qu'on aurait oubliee qui ferait
+foi le jour ou ca compterait.
+
+Google Play lit la page publique. Les 223 lisent celle de l'APK.
+═══════════════════════════════════════════════════════════════════════════
+*/
+{
+  const chemin = new URL('../../app/src/main/assets/confidentialite.md', import.meta.url)
+  let fichier = null
+  try {
+    fichier = readFileSync(chemin, 'utf8').replace(/\n+$/, '')
+  } catch (_) { /* absent : dit par la verification suivante */ }
+
+  verifie('CONFIDENTIALITE : le fichier de l application est lisible',
+    fichier !== null, String(chemin))
+
+  if (fichier !== null) {
+    verifie('CONFIDENTIALITE : les deux copies sont identiques',
+      CONFIDENTIALITE_MD.replace(/\n+$/, '') === fichier,
+      (() => {
+        const a2 = CONFIDENTIALITE_MD.split('\n'), b2 = fichier.split('\n')
+        for (let i = 0; i < Math.max(a2.length, b2.length); i++) {
+          if (a2[i] !== b2[i]) {
+            return `ligne ${i + 1} : worker « ${a2[i] ?? '(fin)'} » / fichier « ${b2[i] ?? '(fin)'} »`
+          }
+        }
+        return '(aucune difference)'
+      })())
+  }
+
+  /*
+  LE RENDU N'INJECTE RIEN. Le document est du texte juridique, pas du
+  HTML : l'echappement passe AVANT la mise en forme, donc les seules
+  balises de la sortie sont celles que la fonction pose elle-meme.
+  */
+  const piege = markdownEnHtml('<script>alert(1)</script>\n\n- **gras** et [lien](https://exemple.test)')
+  verifie('CONFIDENTIALITE : le HTML du texte est echappe',
+    !piege.includes('<script>') && piege.includes('&lt;script&gt;'), piege)
+  verifie('CONFIDENTIALITE : le gras et les liens sont rendus',
+    piege.includes('<strong>gras</strong>') &&
+      piege.includes('<a href="https://exemple.test">lien</a>'), piege)
+
+  /*
+  ET LA PAGE SERT CE QU'IL FAUT. Trois choses qu'un relecteur de Play
+  regarde, et qu'une erreur de type de contenu rendrait illisibles.
+  */
+  const repConf = pageConfidentialite()
+  const htmlConf = await repConf.text()
+  verifie('CONFIDENTIALITE : la page repond 200 en HTML',
+    repConf.status === 200 &&
+      (repConf.headers.get('content-type') || '').includes('text/html'), repConf.status)
+  verifie('CONFIDENTIALITE : elle declare l encodage UTF-8',
+    htmlConf.includes('charset="utf-8"') &&
+      (repConf.headers.get('content-type') || '').includes('charset=utf-8'), '')
+  verifie('CONFIDENTIALITE : le titre et la section Contact y sont',
+    htmlConf.includes('<h1>') && /Contact/i.test(htmlConf), htmlConf.length)
+
+  /*
+  AUCUNE RESSOURCE TIERCE. Une politique de confidentialite qui chargerait
+  une police ou une image venue d'ailleurs ferait exactement ce qu'elle
+  promet de ne pas faire.
+  */
+  verifie('CONFIDENTIALITE : la page ne charge rien depuis l exterieur',
+    !/<(script|link|img)\b/i.test(htmlConf),
+    (htmlConf.match(/<(script|link|img)\b[^>]*>/gi) || []).slice(0, 3))
 }
 
 console.log(`\n${passes} verifications passees, ${echecs} en echec`)

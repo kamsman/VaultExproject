@@ -469,7 +469,7 @@ et refuse de se taire quand il est en retard. Lancez-le avant de
 deployer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-const VERSION = 120
+const VERSION = 121
 
 const COINGECKO = 'https://api.coingecko.com'
 
@@ -993,6 +993,16 @@ export default {
     }
 
     // Sonde de vie : permet de vérifier le déploiement sans lancer l'app.
+    /*
+    ELLE EST PUBLIQUE ET SANS JETON, et c'est le but : Google Play doit
+    pouvoir l'ouvrir, et n'importe qui aussi, AVANT d'installer quoi que
+    ce soit. Une politique de confidentialite derriere une condition
+    n'est pas une politique de confidentialite.
+    */
+    if (url.pathname === '/confidentialite') {
+      return pageConfidentialite()
+    }
+
     if (url.pathname === '/' || url.pathname === '/sante') {
       // VERSION : à incrémenter à chaque modification de ce fichier.
       // Sans elle, impossible de savoir si le code déployé est bien le
@@ -8918,6 +8928,240 @@ Le reste du module touche au réseau et ne se teste pas ici. Pour ça, il y a
 mesure compte.
 ═══════════════════════════════════════════════════════════════════════════
 */
+/*
+═══════════════════════════════════════════════════════════════════════════
+LA POLITIQUE DE CONFIDENTIALITÉ, SERVIE EN HTML
+═══════════════════════════════════════════════════════════════════════════
+
+POURQUOI LE RELAIS LA SERT. Google Play exige un lien vers une politique
+de confidentialité ACCESSIBLE DEPUIS UN NAVIGATEUR. Celle de VaultEx
+existait déjà, mais seulement dans l'APK — `LegalScreen` la lit dans
+`app/src/main/assets/confidentialite.md`, et c'est tout l'intérêt : elle
+reste lisible hors ligne, avant même d'accepter les conditions.
+
+Il fallait donc la publier quelque part. Le relais est déjà en ligne,
+déjà public, déjà à nous : un hébergeur de plus serait une chose de plus
+à renouveler, à payer et à oublier.
+
+─── LE TEXTE EST DUPLIQUÉ, ET C'EST SURVEILLÉ ────────────────────────────
+
+Cette constante est une COPIE de `app/src/main/assets/confidentialite.md`.
+Deux copies d'un texte juridique qui divergent, c'est pire que pas de page
+du tout : l'application promet une chose à ses utilisateurs, la page
+publique en promet une autre, et c'est celle qu'on a oubliée qui fera foi
+le jour où ça comptera.
+
+`test-garde-fous.mjs` compare donc les deux octet par octet et refuse de
+passer si elles different. La duplication est permise ; la divergence ne
+l'est pas.
+
+POURQUOI NE PAS LIRE LE FICHIER. Un Worker n'a pas de disque : il ne peut
+pas ouvrir `confidentialite.md` au moment de la requête. Le texte doit
+être dans le code déployé, ou dans KV — et KV ajouterait une chose à
+pousser à chaque modification, donc une occasion de plus d'oublier.
+═══════════════════════════════════════════════════════════════════════════
+*/
+const CONFIDENTIALITE_MD = `# Politique de Confidentialité — VaultEx
+
+**Dernière mise à jour : 24 juillet 2026**
+
+Cette politique explique quelles données VaultEx (« l'Application ») traite, comment et pourquoi. Nous avons conçu VaultEx pour collecter **le strict minimum**.
+
+---
+
+## 1. En résumé
+
+- **Nous ne demandons aucun compte**, aucun nom, aucun e-mail, aucun numéro de téléphone, aucune pièce d'identité.
+- **Nous n'avons jamais accès** à votre phrase de récupération, à vos clés privées ni à vos fonds.
+- **Nous ne vendons aucune donnée** et n'affichons aucune publicité.
+
+## 2. Données qui restent sur votre appareil (jamais transmises)
+
+Les informations suivantes sont stockées **uniquement sur votre téléphone**, sous forme chiffrée, et ne nous sont **jamais** envoyées :
+
+- Votre **phrase de récupération** (12 mots) et vos clés privées, chiffrées via le module de sécurité matériel de l'appareil (Android Keystore).
+- Votre **code PIN** (stocké sous forme de empreinte cryptographique, jamais en clair).
+- Votre **carnet d'adresses**, l'historique local de vos transactions et vos préférences (langue, devise, alertes).
+- La liste de vos jetons personnalisés.
+
+Si vous désinstallez l'Application sans avoir sauvegardé votre phrase de récupération, ces données sont **définitivement perdues** — y compris pour nous.
+
+## 3. Données techniques traitées
+
+### 3.1 Adresses publiques de portefeuille
+
+Pour afficher vos soldes, votre historique et vous notifier des dépôts, l'Application interroge des services d'infrastructure blockchain avec vos **adresses publiques** (jamais vos clés privées) :
+
+- **Blockstream** (Bitcoin), **nœuds RPC publics** (Ethereum, BNB Chain, Solana), **TronGrid** (Tron)
+- **Etherscan / BscScan** (historique des transactions)
+- **CoinGecko** (cours des cryptomonnaies)
+
+Une adresse publique est par nature **visible de tous sur la blockchain** : ces requêtes ne révèlent pas votre identité.
+
+### 3.2 Notifications push (Firebase Cloud Messaging)
+
+Si vous activez les notifications, l'Application enregistre auprès de nos serveurs (Google Firebase) :
+
+- un **jeton de notification** anonyme propre à l'installation ;
+- vos **adresses publiques** de portefeuille, afin de détecter les fonds reçus et vous en avertir.
+
+Ces données servent **exclusivement** à l'envoi de notifications. Elles ne sont ni revendues, ni utilisées à des fins publicitaires.
+
+### 3.3 Rapports d'anomalie et statistiques techniques
+
+Afin de corriger les dysfonctionnements, l'Application peut transmettre des **informations techniques anonymes** :
+
+- type d'erreur rencontrée et emplacement dans le code ;
+- version de l'Application, version d'Android, langue de l'appareil, marque et modèle du téléphone ;
+- pays de la carte SIM (ou du réseau) et nom de l'opérateur mobile — indication de marché uniquement, jamais votre numéro de téléphone ;
+- événements techniques d'usage — installation, création ou import de portefeuille, envoi et réception (montant et cryptomonnaie concernés), échange réalisé ou échoué, sauvegarde de la phrase effectuée, ainsi que des jalons d'usage (premier dépôt, premier échange, portefeuille resté inutilisé) — associés à un **identifiant d'installation aléatoire** (ex. « VX-8F3A1C ») et à la date d'installation.
+
+Ces informations **ne contiennent ni votre identité, ni vos adresses de portefeuille, ni vos clés, ni votre phrase de récupération**. Elles servent uniquement à assurer le bon fonctionnement et la sécurité du service.
+
+### 3.4 Service d'échange tiers
+
+Lorsque vous réalisez un échange, les informations nécessaires à l'opération (montant, cryptomonnaies concernées, adresse de réception, adresse de remboursement) sont transmises au prestataire d'échange **ChangeNOW**, qui les traite selon **sa propre politique de confidentialité**. Nous vous invitons à en prendre connaissance sur son site.
+
+## 4. Autorisations demandées par l'Application
+
+| Autorisation | Pourquoi |
+|---|---|
+| **Internet** | consulter les blockchains, les cours, envoyer des transactions |
+| **Appareil photo** | scanner un QR code d'adresse (l'image n'est ni stockée ni transmise) |
+| **Notifications** | vous avertir des fonds reçus et des alertes de prix |
+| **Biométrie** | déverrouiller l'Application (traitée par Android, jamais transmise) |
+| **Exemption d'optimisation batterie** *(facultative)* | permettre la détection des dépôts en arrière-plan |
+
+## 5. Conservation et suppression
+
+- Les données locales sont conservées tant que l'Application est installée. **Désinstaller l'Application les efface**, de même que la fonction « Effacer le wallet » de l'Application.
+- Le jeton de notification est supprimé de nos serveurs lorsqu'il devient invalide (désinstallation, réinitialisation).
+- Les rapports techniques anonymes sont conservés le temps nécessaire au diagnostic.
+
+## 6. Sécurité
+
+Nous mettons en œuvre des mesures de protection reconnues : chiffrement des données sensibles (AES-256), stockage des clés dans le module sécurisé de l'appareil, base de données locale chiffrée, communications chiffrées (HTTPS), protection contre les captures d'écran et détection des appareils compromis.
+
+Aucun système n'étant infaillible, **la sécurité de votre phrase de récupération et de votre appareil relève de votre responsabilité**.
+
+## 7. Enfants
+
+VaultEx n'est pas destinée aux personnes de moins de 18 ans et nous ne collectons pas sciemment de données les concernant.
+
+## 8. Vos droits
+
+Comme nous ne collectons aucune donnée permettant de vous identifier, nous ne pouvons pas relier des données à votre personne. Vous gardez à tout moment le contrôle : désactiver les notifications, effacer les données de l'Application, ou la désinstaller.
+
+## 9. Modifications
+
+Cette politique peut évoluer. La version en vigueur est celle publiée dans l'Application, avec sa date de mise à jour.
+
+## 10. Contact
+
+Pour toute question relative à vos données :
+
+- **WhatsApp :** +226 72 30 65 26
+- **Telegram :** https://t.me/vaultexCommunity
+- **Facebook :** VaultEx`
+
+/*
+UN RENDU MARKDOWN MINIMAL, ET DÉLIBÉRÉMENT MINIMAL.
+
+Le document n'emploie que six formes : titres, listes, gras, liens,
+séparateurs et paragraphes. Une bibliothèque de rendu en apporterait
+cinquante autres, pèserait sur chaque déploiement, et donnerait à du
+texte juridique la possibilité d'injecter du HTML.
+
+L'ÉCHAPPEMENT PASSE EN PREMIER, avant toute mise en forme : ce qui
+ressort ne peut donc contenir que les balises que cette fonction pose
+elle-même.
+*/
+function markdownEnHtml(source) {
+  const echapper = (t) => t
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+  const enLigne = (t) => echapper(t)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+
+  const sortie = []
+  let liste = false
+  const fermerListe = () => { if (liste) { sortie.push('</ul>'); liste = false } }
+
+  for (const brute of source.split('\n')) {
+    const l = brute.trim()
+    if (!l) { fermerListe(); continue }
+    if (l === '---') { fermerListe(); sortie.push('<hr>'); continue }
+    if (l.startsWith('### ')) { fermerListe(); sortie.push('<h3>' + enLigne(l.slice(4)) + '</h3>'); continue }
+    if (l.startsWith('## ')) { fermerListe(); sortie.push('<h2>' + enLigne(l.slice(3)) + '</h2>'); continue }
+    if (l.startsWith('# ')) { fermerListe(); sortie.push('<h1>' + enLigne(l.slice(2)) + '</h1>'); continue }
+    if (l.startsWith('- ')) {
+      if (!liste) { sortie.push('<ul>'); liste = true }
+      sortie.push('<li>' + enLigne(l.slice(2)) + '</li>')
+      continue
+    }
+    fermerListe()
+    sortie.push('<p>' + enLigne(l) + '</p>')
+  }
+  fermerListe()
+  return sortie.join('\n')
+}
+
+/*
+LA PAGE EST ENTIÈREMENT AUTONOME — aucune police, aucune feuille de style,
+aucune image venue d'ailleurs. Une politique de confidentialité qui
+chargerait une ressource tierce ferait exactement ce qu'elle promet de ne
+pas faire : exposer le visiteur à un service qu'il n'a pas choisi.
+
+Le mode sombre suit le réglage du téléphone, et la largeur est bornée :
+ce document se lit sur un écran de six pouces autant que par un relecteur
+de Google.
+*/
+function pageConfidentialite() {
+  const html = `<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Politique de confidentialite - VaultEx</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 20px 72px;
+         font-family: -apple-system, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+         line-height: 1.65; color: #1A2234; background: #FFFFFF; }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 27px; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 34px 0 10px; }
+  h3 { font-size: 16px; margin: 24px 0 8px; color: #44506B; }
+  p, li { font-size: 15.5px; }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  hr { border: 0; border-top: 1px solid #E2E7F0; margin: 28px 0; }
+  a { color: #2F6BFF; }
+  strong { color: #0B1120; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #C7CEDF; background: #0B1120; }
+    h1, h2 { color: #F2F5FC; }
+    h3 { color: #9AA4C4; }
+    strong { color: #FFFFFF; }
+    hr { border-top-color: #222B45; }
+    a { color: #7FA8FF; }
+  }
+</style></head>
+<body><main>
+__CORPS__
+</main></body></html>`.replace('__CORPS__', markdownEnHtml(CONFIDENTIALITE_MD))
+
+  return new Response(html, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      // Un document juridique change rarement, et Play le relira. Une heure
+      // de cache epargne le Worker sans rendre une correction invisible.
+      'cache-control': 'public, max-age=3600',
+    },
+  })
+}
+
 export {
   faqDisponible,
   margeAjustee,
@@ -8969,6 +9213,9 @@ export {
   */
   VERSION,
   recevoirAvis,
+  CONFIDENTIALITE_MD,
+  markdownEnHtml,
+  pageConfidentialite,
   canalAvis,
   separationCanaux,
   SYMBOLE_BINANCE,
