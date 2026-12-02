@@ -76,6 +76,28 @@ else
   exit 2
 fi
 
+# ─── LA VERSION DE WRANGLER EST FIGEE ─────────────────────────────────────
+#
+# VECU LE 2 DECEMBRE. Le deploiement de l'apres-midi echoue :
+#
+#     Need to install the following packages: wrangler@4.170.0
+#     npm error code ECOMPROMISED
+#     npm error Lock compromised
+#
+# Le matin meme, le meme script avait deploye sans rien installer — en
+# wrangler 4.169.1. Une version etait sortie entre les deux, et `npx
+# wrangler` va chercher LA DERNIERE a chaque fois. Il a donc fallu
+# telecharger, et le cache npm a refuse.
+#
+# Un outil de deploiement qui change de version tout seul est une panne en
+# attente : le jour ou il casse est celui ou l'on deploie en urgence, et la
+# cause n'a rien a voir avec ce qu'on essayait de corriger.
+#
+# On epingle donc. Pour monter de version, on change CE numero — un geste
+# volontaire, un commit qui le dit, et un deploiement d'essai derriere.
+# Pour y passer outre une fois : WRANGLER=wrangler bash tools/deployer-relais.sh
+WRANGLER="${WRANGLER:-wrangler@4.169.1}"
+
 TESTS=1
 VERIF=1
 for a in "$@"; do
@@ -109,7 +131,7 @@ fi
 # ─── 2. Le deploiement ────────────────────────────────────────────────────
 echo
 echo "── Deploiement ──────────────────────────────────────────────────────"
-if ! "$NPX" wrangler deploy --config wrangler.toml; then
+if ! "$NPX" "$WRANGLER" deploy --config wrangler.toml; then
   echo
   echo "❌ Le deploiement a echoue. La version en ligne n'a pas change."
   exit 1
