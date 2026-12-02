@@ -1,0 +1,12 @@
+Mise à jour importante — TRX et USDT-TRON rétablis
+
+Un service extérieur a changé ses certificats de sécurité hier : les soldes TRX et USDT-TRON ne s'affichaient plus dans l'application. Cette version le répare.
+
+⚠️ INSTALLEZ LA MISE À JOUR PAR-DESSUS L'APPLICATION EXISTANTE.
+Ne la désinstallez pas : désinstaller efface votre phrase secrète, et vos fonds ne reviennent pas.
+
+Vos fonds n'ont jamais été en danger. C'est l'affichage qui était bloqué, pas la blockchain : vos cryptos sont restées à leur place tout le temps.
+
+Cette version corrige aussi trois détails de l'écran d'échange qui pouvaient prêter à confusion pendant un achat.
+
+VAULTEX – La liberté de gérer vos cryptomonnaies.
