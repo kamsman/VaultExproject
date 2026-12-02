@@ -19,6 +19,37 @@
 #            avant qu'elle parte aux autres. Le jeton se colle une fois
 #            dans tools/.jeton-fcm ; rien a taper dans la commande.
 #
+# OU PRENDRE CE JETON, ET QUE FAIRE QUAND IL EXPIRE
+#
+#   Dans l'application : Reglages -> Notifications -> tout en bas,
+#   carte « Jeton FCM » -> Copier.
+#
+#   Puis, depuis la racine du depot :
+#
+#       cat > tools/.jeton-fcm
+#       <coller>  puis Entree  puis Ctrl+D
+#
+#   CE JETON N'EST PAS UN SECRET. C'est une ADRESSE de livraison : il
+#   permet d'envoyer une notification a cet appareil, rien d'autre. Il ne
+#   donne acces ni au portefeuille, ni aux cles, ni au compte Firebase.
+#   On peut donc se l'envoyer par WhatsApp sans precaution.
+#
+#   IL EXPIRE, et le symptome ne ressemble pas a une expiration :
+#
+#       ECHEC : { "code": 404, "message": "NotRegistered",
+#                 "errorCode": "UNREGISTERED" }
+#
+#   Ce 404 ne parle NI de l'image NI du texte : il dit que Firebase ne
+#   connait plus cet appareil. Firebase invalide le jeton quand
+#   l'application est desinstallee puis reinstallee, quand ses donnees
+#   sont effacees, ou quand le telephone change. Une mise a jour posee
+#   PAR-DESSUS, elle, le conserve.
+#
+#   La reparation est toujours la meme : relever le jeton a nouveau dans
+#   l'application, le recoller ici. Rien d'autre n'est casse — les 223
+#   autres destinataires ne sont pas concernes, ils passent par le canal
+#   general et non par ce jeton.
+#
 # Les deux se placent en premier. Section « VOIR AVANT D'ENVOYER », plus
 # bas, pour le detail.
 #
