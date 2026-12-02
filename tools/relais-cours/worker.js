@@ -469,7 +469,7 @@ et refuse de se taire quand il est en retard. Lancez-le avant de
 deployer.
 ═══════════════════════════════════════════════════════════════════════════
 */
-const VERSION = 122
+const VERSION = 123
 
 const COINGECKO = 'https://api.coingecko.com'
 
@@ -9177,9 +9177,28 @@ __CORPS__
   return new Response(html, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      // Un document juridique change rarement, et Play le relira. Une heure
-      // de cache epargne le Worker sans rendre une correction invisible.
-      'cache-control': 'public, max-age=3600',
+      /*
+      CINQ MINUTES, ET PAS UNE HEURE.
+
+      J'avais ecrit une heure, en justifiant qu'un document juridique
+      change rarement et que ca « epargne le Worker ». Les deux moities
+      etaient fausses.
+
+      Le Worker n'avait rien a epargner : la page fait dix kilo-octets et
+      personne ne la consulte en rafale. J'ai optimise ce qui n'en avait
+      pas besoin.
+
+      Et « change rarement » prend le probleme a l'envers. Quand ce texte
+      change, c'est precisement parce qu'il etait FAUX — ici, parce qu'il
+      affirmait ne demander aucun numero de telephone alors que l'echange
+      en exige un. Servir encore une heure la version fausse apres l'avoir
+      corrigee, c'est le seul moment ou le cache coute quelque chose.
+
+      MESURE : la correction deployee, la page montrait toujours
+      « 24 juillet » dans le navigateur. Il a fallu un rechargement force
+      pour voir le texte juste.
+      */
+      'cache-control': 'public, max-age=300',
     },
   })
 }
