@@ -104,14 +104,15 @@ class VaultExApplication : Application(), Configuration.Provider {
      * Android n'accepte de toute façon pas de garantie plus fine : la période
      * est un minimum, pas une promesse.
      */
-    private fun schedulePriceAlertChecks() {
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            PriceAlertWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<PriceAlertWorker>(1, TimeUnit.HOURS)
-                .setConstraints(reseauRequis).build()
-        )
-    }
+    private fun schedulePriceAlertChecks() =
+        com.vaultex.service.TravauxFond.essayer(this, "alertes de prix") { wm ->
+            wm.enqueueUniquePeriodicWork(
+                PriceAlertWorker.WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<PriceAlertWorker>(1, TimeUnit.HOURS)
+                    .setConstraints(reseauRequis).build()
+            )
+        }
 
     /**
      * Suivi des échanges en cours, toutes les 15 minutes.
@@ -121,24 +122,26 @@ class VaultExApplication : Application(), Configuration.Provider {
      * fin ne partait jamais. Le worker reprend le suivi depuis la base, donc il
      * survit à la navigation, à la fermeture de l'app et au redémarrage.
      */
-    private fun scheduleSwapTracking() {
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            SwapTrackingWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<SwapTrackingWorker>(15, TimeUnit.MINUTES)
-                .setConstraints(reseauRequis).build()
-        )
-    }
+    private fun scheduleSwapTracking() =
+        com.vaultex.service.TravauxFond.essayer(this, "suivi des swaps") { wm ->
+            wm.enqueueUniquePeriodicWork(
+                SwapTrackingWorker.WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<SwapTrackingWorker>(15, TimeUnit.MINUTES)
+                    .setConstraints(reseauRequis).build()
+            )
+        }
 
     /** Détection locale des dépôts reçus toutes les 15 minutes (secours du push). */
-    private fun scheduleDepositChecks() {
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            DepositCheckWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<DepositCheckWorker>(15, TimeUnit.MINUTES)
-                .setConstraints(reseauRequis).build()
-        )
-    }
+    private fun scheduleDepositChecks() =
+        com.vaultex.service.TravauxFond.essayer(this, "detection des depots") { wm ->
+            wm.enqueueUniquePeriodicWork(
+                DepositCheckWorker.WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<DepositCheckWorker>(15, TimeUnit.MINUTES)
+                    .setConstraints(reseauRequis).build()
+            )
+        }
 
     /**
      * Abonne l'appareil au canal de diffusion des annonces.

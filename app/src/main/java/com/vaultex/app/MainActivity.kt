@@ -345,13 +345,21 @@ class MainActivity : FragmentActivity() {
                     source : le worker ne renvoie plus `retry`, il ne peut donc
                     plus rester en attente de reprise.
                      */
-                    androidx.work.WorkManager.getInstance(this@MainActivity).enqueueUniqueWork(
+                    /*
+                    PROTEGE DEPUIS LE 4 DECEMBRE. Sur un telephone dont le
+                    stockage refuse d'ouvrir la base de WorkManager, cette
+                    ligne levait — et une exception dans cette boucle tue
+                    l'Activity, donc l'ecran. Voir [TravauxFond].
+                    */
+                    com.vaultex.service.TravauxFond.essayer(
+                        this@MainActivity, "depots a l ecran"
+                    ) { wm -> wm.enqueueUniqueWork(
                         com.vaultex.service.DepositCheckWorker.WORK_NAME + "_fg",
                         androidx.work.ExistingWorkPolicy.KEEP,
                         androidx.work.OneTimeWorkRequest.Builder(
                             com.vaultex.service.DepositCheckWorker::class.java
                         ).build()
-                    )
+                    ) }
                     kotlinx.coroutines.delay(30_000L)
                 }
             }
@@ -389,7 +397,9 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    androidx.work.WorkManager.getInstance(this@MainActivity).enqueueUniqueWork(
+                    com.vaultex.service.TravauxFond.essayer(
+                        this@MainActivity, "swaps a l ecran"
+                    ) { wm -> wm.enqueueUniqueWork(
                         com.vaultex.service.SwapTrackingWorker.WORK_NAME + "_fg",
                         // KEEP, pour la raison exposée juste au-dessus : REPLACE
                         // annulerait une interrogation en cours.
@@ -405,7 +415,7 @@ class MainActivity : FragmentActivity() {
                                 .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
                                 .build()
                         ).build()
-                    )
+                    ) }
                     kotlinx.coroutines.delay(60_000L)
                 }
             }

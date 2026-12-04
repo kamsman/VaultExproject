@@ -691,6 +691,43 @@ object AdminBot {
         )
 
     /**
+     * WorkManager est hors service sur cet appareil.
+     *
+     * VECU LE 4 DECEMBRE sur un TECNO KL5 : « The file system on the
+     * device is in a bad state », SQLITE_CANTOPEN sur
+     * `androidx.work.workdb`. Le stockage de ce telephone refusait
+     * d'ouvrir la base interne de WorkManager.
+     *
+     * L'application survit desormais — voir [com.vaultex.service.TravauxFond]
+     * — mais elle perd ses taches de fond : detection des depots, suivi
+     * des swaps, alertes de prix.
+     *
+     * CE SIGNALEMENT EXISTE POUR QU'ON NE L'APPRENNE PAS TROP TARD. Sans
+     * lui, la degradation serait parfaitement silencieuse : l'ecran
+     * marche, l'utilisateur ne voit rien d'anormal, et on decouvrirait
+     * des mois plus tard que des depots ne se signalaient plus sur une
+     * partie du parc.
+     *
+     * UNE FOIS PAR SEMAINE, et non toutes les cinq minutes. C'est l'etat
+     * d'un telephone, pas un incident qui se resout : le repeter
+     * n'apprendrait rien et noierait le reste.
+     */
+    fun travauxIndisponibles(quoi: String, cause: Throwable?) =
+        reportFailure(
+            "travaux:$quoi",
+            "\u2699\uFE0F TACHES DE FOND INDISPONIBLES : $quoi\n\n" +
+                "WorkManager n'a pas pu demarrer sur cet appareil. " +
+                "L'application s'ouvre et fonctionne normalement a l'ecran, " +
+                "mais la detection des depots, le suivi des swaps et les " +
+                "alertes de prix ne tourneront pas en arriere-plan.\n\n" +
+                "La cause est presque toujours le stockage du telephone " +
+                "(sature ou abime), pas l'application.\n\n" +
+                "Cause : " + (cause?.let { it.javaClass.simpleName + " : " + (it.message ?: "") }
+                    ?.take(300) ?: "(inconnue)"),
+            cooldownMs = 7L * 24 * 60 * 60 * 1000
+        )
+
+    /**
      * Historique d'une chaine non recupere.
      *
      * DEUX FAMILLES d'echec bien differentes se cachaient derriere le meme
