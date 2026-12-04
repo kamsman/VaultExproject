@@ -1,15 +1,3 @@
 📉 Pourquoi le Bitcoin est tombé à son plus bas depuis deux ans
 
-Le 3 décembre, le Bitcoin a perdu environ 10 % en une journée et touché son plus bas niveau depuis août 2024, autour de 51 000 $.
-
-Trois choses se sont additionnées. Une alerte de la NSA sur la cryptographie post-quantique a réveillé de vieilles craintes sur la sécurité des blockchains. La baisse a déclenché des liquidations forcées sur les contrats à terme — entre 1,5 et 2 milliards de dollars, essentiellement des positions à la hausse. Et les ETF Bitcoin américains ont vu sortir 716 millions de dollars sur la seule journée, après 6,2 milliards sur tout le mois de novembre.
-
-Résultat : 4 milliards de dollars de pertes réalisées en vingt-quatre heures. C'est la plus grosse journée de capitulation jamais mesurée sur le Bitcoin, devant juin 2022.
-
-Sur la menace quantique, une précision que peu de gens ont lue : les spécialistes cités dans ces mêmes articles rappellent qu'une machine capable de casser les clés reste à plusieurs années. La peur a bougé beaucoup plus vite que la menace.
-
-Ce que ça change pour toi dans VaultEx : rien sur la propriété. Tes douze mots sont sur ton téléphone, pas chez nous. Aucune plateforme ne peut geler ton portefeuille, le suspendre « pour maintenance » ou te demander de patienter — et c'est exactement les jours comme celui-ci que ça se vérifie.
-
-Nous ne te disons ni d'acheter ni de vendre. Nous te disons ce qui s'est passé.
-
-VAULTEX – La liberté de gérer vos cryptomonnaies.
+Le 3 décembre : environ −10 % en une journée, autour de 51 000 $. Alerte quantique, liquidations en cascade, sorties des ETF — les trois causes en image. Tes douze mots restent sur ton téléphone : rien ne change sur la propriété.
