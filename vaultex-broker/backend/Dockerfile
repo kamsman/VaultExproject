@@ -5,6 +5,7 @@ WORKDIR /srv
 
 COPY pyproject.toml ./
 COPY app ./app
+COPY backtest ./backtest
 RUN pip install --no-cache-dir .
 
 COPY alembic.ini ./
