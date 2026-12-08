@@ -31,7 +31,7 @@ reste à confirmer ; à défaut, on suit le prompt initial.
    « 100 trades paper positifs · 30 jours sans limite dépassée · Validation manuelle de sécurité ».
    Le prompt exige : ≥ 100 trades sur 4 semaines de paper **avec espérance positive** (pas 100 trades gagnants),
    puis 4 semaines positives en semi-auto et activation biométrique.
-   → *En attente de décision utilisateur.* Par défaut on garde les règles du prompt (plus strictes) ;
+   → **Décision utilisateur (2026-12-08) : on garde les règles du prompt** ;
    libellé proposé : « Progression paper : 62 / 100 trades · espérance + 0,4 R · 18 / 28 jours ».
 2. **Signaux VENTE en spot (écran 03, DOGE)** — le MVP est spot sans levier : on ne peut pas vendre à découvert.
    → Un signal VENTE ne concerne qu'un actif détenu (sortie/allègement) ; sinon il est affiché comme « à éviter ».

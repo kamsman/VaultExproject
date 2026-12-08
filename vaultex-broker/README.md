@@ -22,6 +22,20 @@ docker compose exec api python -m app.collectors.cli backfill --days 730 --timef
 docker compose exec api python -m app.collectors.cli status                                # contrôle (bougies, trous)
 ```
 
+## Backtest des détecteurs (phase 2)
+
+Prérequis : bougies 15 min, 1 h et 4 h en base. Pour 3 ans de backtest, télécharger ~1 155 jours (3 ans + 60 jours
+d'amorçage des indicateurs) :
+
+```bash
+docker compose exec api python -m app.collectors.cli backfill --days 1155
+docker compose exec api python -m backtest.run --source db --years 3 --out /tmp/reports
+docker compose cp api:/tmp/reports ./reports
+```
+
+Le dossier `reports/` contient `backtest.html` (rapport), `strategy_status.json` (détecteurs activés ou non)
+et `trades.csv` (tous les trades). `--source synthetic` lance une démonstration sur un marché fictif.
+
 ## Développement local
 
 ```bash
@@ -37,6 +51,7 @@ TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/vaultex_test pyt
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 1 | Fondations, collecteur de bougies, indicateurs | ✅ |
-| 2 | Détecteurs, régime, backtest | à faire |
+| 2 | Détecteurs, régime, backtest | ✅ code (backtest réel à lancer) |
+| 2 bis | Détecteurs avancés, cerveau du trader | à faire |
 
 Décisions techniques : [`docs/decisions.md`](docs/decisions.md).

@@ -46,5 +46,34 @@ sinon il est présenté comme « paire à éviter ». Détail : `docs/maquette/R
 `BAD_ENTRY`, `STOP_TOO_TIGHT`, `CONTEXT_IGNORED`, `EXIT_TOO_EARLY` (ajouté d'après la maquette), `NORMAL_VARIANCE`, `NONE`.
 
 ### D10 — Critères du pilote automatique
-En attendant la décision de l'utilisateur, on garde les règles du prompt (≥ 100 trades paper sur ≥ 4 semaines avec
+Validé par l'utilisateur : on garde les règles du prompt (≥ 100 trades paper sur ≥ 4 semaines avec
 espérance positive ; autonome : + 4 semaines positives en semi-auto + biométrie), plus strictes que la maquette.
+
+## Phase 2
+
+### D11 — Hypothèses du backtest (prudentes)
+- Signal à la clôture, entrée au marché à l'ouverture suivante avec slippage 0,05 % et frais 0,1 % par exécution.
+- Si stop et objectif sont touchés dans la même bougie, le stop est pris en premier ; gap sous le stop : sortie à l'ouverture.
+- Objectif 1 = ordre limite (frais, pas de slippage) ; 50 % vendus, stop suiveur à 1 × ATR (ATR du signal) sur le reste.
+- **Long uniquement** (spot, D8) : les signaux de vente sont calculés et affichés mais pas tradés.
+- Portefeuille partagé entre paires : risque 1 %, 3 positions max, notionnel plafonné par les liquidités (aucun levier).
+- La limite de perte journalière (3 %) sera appliquée par le module de risque en phase 4, pas dans ce backtest.
+- Drawdown mesuré sur le capital réalisé (à la clôture des trades) : il sous-estime légèrement le drawdown latent.
+
+### D12 — Règle d'activation d'un détecteur
+Actif seulement si : ≥ 30 trades, espérance (après frais) > 0 sur toute la période **et** > 0 sur les 30 % les plus
+récents (contrôle hors échantillon, ≥ 10 trades). Sinon désactivé avec la raison affichée dans le rapport.
+Le statut est écrit dans `strategy_status.json` ; sans ce fichier, ou si le backtest a tourné sur des données
+synthétiques, **tous les détecteurs restent désactivés**.
+
+### D13 — News et carnet d'ordres non backtestables
+Pas d'historique de news ni de carnets d'ordres. Ces deux détecteurs restent désactivés et devront faire leurs preuves
+en mode paper (même règle d'espérance) avant d'entrer dans le score.
+
+### D14 — Pivots : premier sommet d'un plateau
+Un pivot haut est strictement supérieur aux bougies de gauche et au moins égal à celles de droite : sur un plateau, la
+première bougie est retenue (l'ancienne règle « strictement unique » ratait ces sommets).
+
+### D15 — Générateur de marché synthétique
+Le conteneur de développement n'a pas accès aux exchanges. Un marché synthétique à régimes sert aux tests et à la
+démonstration du rapport. Ses résultats (y compris des espérances positives) n'ont **aucune** valeur de rentabilité.

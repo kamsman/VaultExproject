@@ -38,7 +38,7 @@ vaultex-broker/
 │   ├── app/indicators/  # RSI, MACD, EMA, Bollinger, ATR, ADX, volume relatif, pivots S/R
 │   ├── app/{strategies,regime,ml,sentiment,scoring,risk,execution,brain,discipline,
 │   │        position_manager,autopilot,onchain,learning,notifications,api}/  # phases suivantes
-│   ├── backtest/
+│   ├── backtest/        # data, engine, metrics, runner, report, run (CLI)
 │   └── tests/
 └── android/             # phase 5
 ```
@@ -50,6 +50,7 @@ cd vaultex-broker && cp .env.example .env      # puis remplir .env
 docker compose up -d --build                   # postgres, redis, api (:8000), worker
 docker compose exec api python -m app.collectors.cli backfill --days 730 --timeframes 1h
 docker compose exec api python -m app.collectors.cli status
+docker compose exec api python -m backtest.run --source db --years 3 --out /tmp/reports
 
 # Dev local (sans Docker)
 cd backend && pip install -e ".[dev]"
@@ -69,4 +70,6 @@ Réel uniquement après ≥ 4 semaines de paper avec espérance positive sur ≥
 
 ## État d'avancement
 - Phase 1 : terminée côté code (collecteur, indicateurs, API /health, worker). À valider : `docker compose up` + backfill réel sur la machine de l'utilisateur (Binance inaccessible depuis le conteneur cloud).
-- Phase 2 : à faire.
+- Phase 2 : code terminé (7 détecteurs, régime, niveaux, backtest + rapport HTML). À valider : backtest sur bougies
+  réelles (`python -m backtest.run --source db --years 3`) chez l'utilisateur.
+- Pilote automatique : règles du prompt retenues (validé par l'utilisateur), pas celles de la maquette.
