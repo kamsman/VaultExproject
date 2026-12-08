@@ -65,4 +65,5 @@ uvicorn app.main:app --reload
 Réel uniquement après ≥ 4 semaines de paper avec espérance positive sur ≥ 100 trades.
 
 ## État d'avancement
-- Phase 1 : en cours.
+- Phase 1 : terminée côté code (collecteur, indicateurs, API /health, worker). À valider : `docker compose up` + backfill réel sur la machine de l'utilisateur (Binance inaccessible depuis le conteneur cloud).
+- Phase 2 : à faire.
