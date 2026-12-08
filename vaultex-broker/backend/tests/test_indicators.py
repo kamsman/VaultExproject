@@ -114,12 +114,12 @@ def test_relative_volume_excludes_current_bar():
     assert rv.iloc[:96].isna().all()
 
 
-def test_pivots_detects_strict_extrema():
+def test_pivots_detects_extrema():
     high = pd.Series([1, 2, 3, 2, 1, 2, 5, 2, 1, 1, 1.0])
     low = high - 0.5
     p = core.pivots(high, low, left=2, right=2)
     assert p["pivot_high"].dropna().to_dict() == {2: 3.0, 6: 5.0}
-    assert p["pivot_low"].dropna().to_dict() == {4: 0.5}
+    assert p["pivot_low"].dropna().to_dict() == {4: 0.5, 8: 0.5}  # plateau : première bougie
 
 
 def test_nearest_levels_are_causal():

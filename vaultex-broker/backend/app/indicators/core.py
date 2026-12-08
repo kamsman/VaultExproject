@@ -102,19 +102,18 @@ def relative_volume(volume: pd.Series, window: int) -> pd.Series:
 
 
 def pivots(high: pd.Series, low: pd.Series, left: int = 5, right: int = 5) -> pd.DataFrame:
-    """Pivots hauts/bas. Un pivot sur la bougie i est un extremum strict sur [i-left, i+right].
+    """Pivots hauts/bas.
 
-    Colonnes renvoyées (alignées sur la bougie du pivot, donc NON causales) :
-    `pivot_high`, `pivot_low` (prix ou NaN). Utiliser `nearest_levels` pour un usage causal.
+    Pivot haut en i : plus haut strictement supérieur aux `left` bougies précédentes et au moins égal aux `right`
+    suivantes (sur un plateau, seule la première bougie est retenue). Symétrique pour les pivots bas.
+    Colonnes alignées sur la bougie du pivot, donc NON causales : utiliser `nearest_levels` pour un usage causal.
     """
-    window = left + right + 1
-    roll_max = high.rolling(window, center=False).max().shift(-right)
-    roll_min = low.rolling(window, center=False).min().shift(-right)
-    # Extremum strict : unique sur la fenêtre, pour éviter les doublons sur les plateaux
-    count_max = high.rolling(window).apply(lambda w: (w == w.max()).sum(), raw=True).shift(-right)
-    count_min = low.rolling(window).apply(lambda w: (w == w.min()).sum(), raw=True).shift(-right)
-    is_high = (high == roll_max) & (count_max == 1)
-    is_low = (low == roll_min) & (count_min == 1)
+    left_max = high.shift(1).rolling(left).max()
+    right_max = high.rolling(right).max().shift(-right)
+    left_min = low.shift(1).rolling(left).min()
+    right_min = low.rolling(right).min().shift(-right)
+    is_high = (high > left_max) & (high >= right_max)
+    is_low = (low < left_min) & (low <= right_min)
     return pd.DataFrame({"pivot_high": high.where(is_high), "pivot_low": low.where(is_low)})
 
 
