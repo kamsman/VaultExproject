@@ -59,6 +59,9 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+## Maquette
+Référence visuelle de l'app : `docs/maquette/` (PDF des 10 écrans + `README.md` avec écarts et choix).
+
 ## Phases
 1. Fondations et données (serveur) — 2. Stratégies + backtest — 2 bis. Détecteurs avancés + cerveau
 — 3. IA, sentiment, score — 4. Risque, exécution, API — 5. App Android — 6. Apprentissage + prod — 7. Pilote automatique.

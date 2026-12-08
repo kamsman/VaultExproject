@@ -35,3 +35,16 @@ Les colonnes `nearest_support` / `nearest_resistance` respectent ce délai pour 
 ### D7 — Réel = double confirmation
 `TRADING_MODE=live` n'a d'effet que si `LIVE_TRADING_CONFIRMED=true` ; sinon le serveur refuse de démarrer
 en réel. Le testnet reste activé par défaut même en mode live.
+
+## Maquette (avant Phase 2)
+
+### D8 — Signaux VENTE en spot
+Pas de vente à découvert (spot, sans levier). Un signal VENTE ne porte que sur un actif détenu (sortie ou allègement) ;
+sinon il est présenté comme « paire à éviter ». Détail : `docs/maquette/README.md`.
+
+### D9 — Types d'erreur du journal
+`BAD_ENTRY`, `STOP_TOO_TIGHT`, `CONTEXT_IGNORED`, `EXIT_TOO_EARLY` (ajouté d'après la maquette), `NORMAL_VARIANCE`, `NONE`.
+
+### D10 — Critères du pilote automatique
+En attendant la décision de l'utilisateur, on garde les règles du prompt (≥ 100 trades paper sur ≥ 4 semaines avec
+espérance positive ; autonome : + 4 semaines positives en semi-auto + biométrie), plus strictes que la maquette.
